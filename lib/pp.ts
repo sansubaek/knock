@@ -173,6 +173,9 @@ export function ownerView(state: Record<string, unknown> | null) {
           notes: Array.isArray(room.notes) ? room.notes.slice(0, 40) : [],
           theme: room.theme ?? null,
           pet: room.pet ?? undefined,
+          pets: Array.isArray(room.pets) ? room.pets.slice(0, 3) : undefined,
+          sz: room.sz === 1 ? 1 : undefined,
+          mbox: Array.isArray(room.mbox) ? room.mbox.slice(0, 2) : undefined,
         }
       : null,
   }
