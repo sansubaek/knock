@@ -148,8 +148,8 @@ export async function saveState(db: Db, userId: string, state: unknown): Promise
   }))
   const { error } = await db.from('blocks').insert(rows)
   if (error) return { ok: false, msg: '저장하지 못했어요.' }
-  // 새 판이 다 들어간 뒤에 옛 판을 지운다
-  await db.from('blocks').delete().eq('page_id', pageId).eq('type', 'pp_state').neq('data->>v', String(v))
+  // 새 판이 다 들어간 뒤에 '더 옛날' 판만 지운다 (저장 두 개가 동시에 와도 서로를 지우지 않게)
+  await db.from('blocks').delete().eq('page_id', pageId).eq('type', 'pp_state').lt('data->>v', String(v))
   return { ok: true }
 }
 
