@@ -443,7 +443,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pp-live .pp-demo{display:none!important}
 .pp-in[type=email],.pp-in[type=password]{user-select:text;-webkit-user-select:text}
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
-#rzb{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 64px);display:none;flex-direction:column;gap:8px;z-index:30}#rzb button{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(0,0,0,.16);font:600 20px/40px system-ui,sans-serif;color:#2a2433;padding:0}
+#rzb{position:fixed;right:12px;top:42%;display:none;flex-direction:column;gap:8px;z-index:30}#rzb button{width:40px;height:40px;border-radius:20px;border:0;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(0,0,0,.16);font:600 20px/40px system-ui,sans-serif;color:#2a2433;padding:0}
 </style></head>
 <body>
 <div id="app" class="v-room">
@@ -5084,14 +5084,14 @@ const BEDS=['bedSingle','bedDouble'],SEATS=['loungeSofa','loungeDesignSofa','lou
 function Room(d,opt){const T=this;T.d=d;T.opt=opt||{};T.g=new THREE.Group();T.items=[];T.decos=[];T.notes=[];T.sh=shell(d,T.opt.base);T.g.add(T.sh.g);
  d.items.forEach(it=>T.addItem(it));d.deco.forEach(dc=>T.addDeco(dc));T.restack();T.setNotes([])}
 Room.prototype.reshell=function(){this.g.remove(this.sh.g);this.sh=shell(this.d,this.opt.base);this.g.add(this.sh.g)};
-Room.prototype.addItem=function(it){const p=inst(it.k,it.f);p.userData.kind='item';p.userData.it=it;this.g.add(p);this.items.push(p);this.clampItem(p);this.poseItem(p);return p};
+Room.prototype.addItem=function(it){const p=inst(it.k,it.f);if(it.t!=null)applyTint(p,it.t);p.userData.kind='item';p.userData.it=it;this.g.add(p);this.items.push(p);this.clampItem(p);this.poseItem(p);return p};
 Room.prototype.half=function(p){const s=p.userData.sz,o=p.userData.it.r%2;return [(o?s.z:s.x)/2,(o?s.x:s.z)/2]};
 Room.prototype.clampItem=function(p){const it=p.userData.it,h=this.half(p),m=2.98;it.x=clamp(it.x,-m+h[0],m-h[0]);it.z=clamp(it.z,-m+h[1],m-h[1])};
-Room.prototype.poseItem=function(p){const it=p.userData.it;p.position.set(it.x,p.userData.y||0,it.z);p.rotation.y=it.r*PI/2};
+Room.prototype.poseItem=function(p){const it=p.userData.it;p.position.set(it.x,(p.userData.y||0)+(p.userData.lift||0),it.z);p.rotation.y=it.r*PI/2};
 Room.prototype.restack=function(){let rug=0;for(const p of this.items){const c=CATM[p.userData.k],it=p.userData.it;let y=0;
   if(c.tab==='r')y=(rug++)*.006;
   else if(c.small)for(const q of this.items){const cq=CATM[q.userData.k];if(q===p||cq.small||cq.tab==='r')continue;const h=this.half(q),qi=q.userData.it;if(Math.abs(it.x-qi.x)<=h[0]&&Math.abs(it.z-qi.z)<=h[1])y=Math.max(y,q.userData.sz.y*(SURF[q.userData.k]||1))}
-  p.userData.y=y;p.position.y=y}};
+  p.userData.y=y;p.position.y=y+(p.userData.lift||0)}};
 Room.prototype.removeItem=function(p){this.g.remove(p);this.items.splice(this.items.indexOf(p),1);const i=this.d.items.indexOf(p.userData.it);if(i>=0)this.d.items.splice(i,1);this.restack()};
 Room.prototype.addDeco=function(dc){const g=mkDeco(dc.k,dc.c);g.userData.dc=dc;this.g.add(g);this.decos.push(g);this.poseDeco(g);return g};
 Room.prototype.poseDeco=function(g){const dc=g.userData.dc,w=g.userData.w,h=g.userData.h;dc.u=clamp(dc.u,-2.95+w/2,2.95-w/2);dc.v=clamp(dc.v,h/2+.25,3.25-h/2);
@@ -5674,7 +5674,7 @@ function catSheet(tab){const s=sheet();tabsRow(s,[['tm','케이스 테마'],['f'
 function addItem(k){const it={k:k,x:0,z:.6,r:0,f:CATM[k].f},sp=[[0,.6],[1.2,1.2],[-1.2,1.6],[1.6,-.4],[0,2],[-.4,-.6],[2,2]];
  for(let a=-2.5;a<=2.5;a+=.5)for(let b=-2.5;b<=2.5;b+=.5)sp.push([a,b]);
  if(CATM[k].tab==='f')for(const q of sp){if(!cur.blocked(q[0],q[1])){it.x=q[0];it.z=q[1];break}}
- cur.d.items.push(it);const p=cur.addItem(it);cur.restack();p.userData.pop=1;select(p);p.position.y=(p.userData.y||0)+.6;save();toast('새 가구는 떠 있어 · 끌어서 내려놔')}
+ undoPush();cur.d.items.push(it);const p=cur.addItem(it);p.userData.lift=1.1;cur.restack();p.userData.pop=1;select(p);save();toast('새 가구는 공중에 떠 있어 · 끌어서 놓을 곳에 내려놔')}
 function addDeco(k){const dc=D(k,'B',0,2.1,(Math.random()*4)|0);cur.d.deco.push(dc);const g=cur.addDeco(dc);g.userData.pop=1;select(g);save()}
 function hideSel(){$('#selbar').style.display='none'}
 function select(o){sel=o;if(selMark){selMark.parent&&selMark.parent.remove(selMark);selMark=null}if(!o){hideSel();return}
@@ -5682,11 +5682,11 @@ function select(o){sel=o;if(selMark){selMark.parent&&selMark.parent.remove(selMa
  if(o.userData.kind==='item'){const h=cur.half(o);selMark=new THREE.Mesh(new THREE.PlaneGeometry(h[0]*2+.26,h[1]*2+.26),mm);selMark.rotation.x=-PI/2;cur.g.add(selMark)}
  else{selMark=new THREE.Mesh(new THREE.PlaneGeometry(o.userData.w+.18,o.userData.h+.18),mm);selMark.position.z=.006;o.add(selMark)}
  const sb=$('#selbar');sb.style.display='flex';$('[data-a=rot]',sb).classList.toggle('hide',o.userData.kind!=='item');
- $('[data-a=col]',sb).classList.toggle('hide',!(o.userData.fabable||o.userData.k==='frame'||o.userData.k==='poster'))}
-$$('#selbar button').forEach(b=>b.onclick=()=>{if(!sel)return;const a=b.dataset.a,o=sel;
+ $('[data-a=col]',sb).classList.toggle('hide',!(o.userData.kind==='item'||o.userData.k==='frame'||o.userData.k==='poster'))}
+$$('#selbar button').forEach(b=>b.onclick=()=>{if(!sel)return;const a=b.dataset.a,o=sel;if(a!=='col')undoPush();
  if(o.userData.kind==='item'){const it=o.userData.it;
   if(a==='rot'){const or=it.r,ox=it.x,oz=it.z;it.r=(it.r+1)%4;cur.clampItem(o);if(itemHitsGarden(o)){it.r=or;it.x=ox;it.z=oz;toast('돌리면 텃밭이랑 겹쳐');return}cur.poseItem(o);cur.restack();select(o)}
-  else if(a==='col'){it.f=nextFab(it.f||0);setFab(o,it.f)}
+  else if(a==='col'){colorSheet(o);return}
   else{select(null);cur.removeItem(o)}}
  else{const dc=o.userData.dc;if(a==='col'){dc.c=((dc.c||0)+1)%4;select(null);const i=cur.decos.indexOf(o);cur.g.remove(o);const g=mkDeco(dc.k,dc.c);g.userData.dc=dc;cur.g.add(g);cur.decos[i]=g;cur.poseDeco(g);select(g)}
   else if(a==='del'){select(null);cur.removeDeco(o)}}
@@ -5723,14 +5723,14 @@ cv.addEventListener('pointerdown',e=>{try{cv.setPointerCapture(e.pointerId)}catc
   if(o){if(o!==sel)select(o);if(o.userData.kind==='item'){const p=planeHit('y',0);dn.drag={o:o,dx:o.userData.it.x-p.x,dz:o.userData.it.z-p.z}}else dn.drag={o:o}}
   else if(view==='room'&&MBOX&&ray.intersectObject(MBOX,true)[0]){select(null);const p=planeHit('y',0);if(p)dn.drag={o:MBOX,mbox:true,dx:MBOX.position.x-p.x,dz:MBOX.position.z-p.z}}
   else if(view==='room'&&GARD&&ray.intersectObject(GARD.g,true)[0]){select(null);const p=planeHit('y',0);dn.drag={o:GARD.g,garden:true,dx:GARD.g.position.x-p.x,dz:GARD.g.position.z-p.z}}}});
-cv.addEventListener('pointermove',e=>{if(!dn)return;if(view==='av'&&me){const dx=e.clientX-(dn.lx==null?dn.x:dn.lx);dn.lx=e.clientX;me.yawT+=dx*.012;if(Math.abs(e.clientX-dn.x)>4)dn.moved=true;return}if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6)dn.moved=true;if(!dn.drag||!dn.moved)return;cast(e);const o=dn.drag.o;
- if(dn.drag.mbox){const p=planeHit('y',0);if(!p)return;const x=clamp(snap(p.x+dn.drag.dx),-3.9,3.9),z=clamp(snap(p.z+dn.drag.dz),-3.9,3.9);MBOX.position.set(x,.1,z);ST.room.mbox=[x,z];return}
+cv.addEventListener('pointermove',e=>{if(!dn)return;if(view==='av'&&me){const dx=e.clientX-(dn.lx==null?dn.x:dn.lx);dn.lx=e.clientX;me.yawT+=dx*.012;if(Math.abs(e.clientX-dn.x)>4)dn.moved=true;return}if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6)dn.moved=true;if(!dn.drag||!dn.moved)return;if(!dn.undo){dn.undo=1;undoPush()}cast(e);const o=dn.drag.o;
+ if(dn.drag.mbox){const p=planeHit('y',0);if(!p)return;const x=clamp(snap(p.x+dn.drag.dx),-2.7,3.9),z=clamp(snap(p.z+dn.drag.dz),-2.7,3.9);MBOX.position.set(x,.1,z);ST.room.mbox=[x,z];return}
  if(dn.drag.garden){const p=planeHit('y',0);if(!p)return;const r=GARD.g.rotation.y,hx=Math.abs(Math.cos(r))*.68+Math.abs(Math.sin(r))*.23,hz=Math.abs(Math.sin(r))*.68+Math.abs(Math.cos(r))*.23,m=2.98;
-  const x=clamp(snap(p.x+dn.drag.dx),-m+hx,m-hx),z=clamp(snap(p.z+dn.drag.dz),-m+hz,m-hz);if(gHits(x,z,r)){if(!dn.warned){dn.warned=1;toast('가구랑 겹쳐서 거긴 못 놔')}return}GARD.g.position.set(x,.1,z);GARD.gd.pos=[x,z,r];return}
- if(o.userData.kind==='item'){const p=planeHit('y',0);if(!p)return;const it=o.userData.it,ox=it.x,oz=it.z;it.x=snap(p.x+dn.drag.dx);it.z=snap(p.z+dn.drag.dz);cur.clampItem(o);if(itemHitsGarden(o)){it.x=ox;it.z=oz;if(!dn.warned){dn.warned=1;toast('텃밭이랑 겹쳐서 거긴 못 놔')}}cur.poseItem(o);o.position.y=(o.userData.y||0)+.1}
+  const x=clamp(snap(p.x+dn.drag.dx),-m+hx,4.1-hx),z=clamp(snap(p.z+dn.drag.dz),-m+hz,4.1-hz);if(gHits(x,z,r)){if(!dn.warned){dn.warned=1;toast('가구랑 겹쳐서 거긴 못 놔')}return}GARD.g.position.set(x,.1,z);GARD.gd.pos=[x,z,r];return}
+ if(o.userData.kind==='item'){const p=planeHit('y',0);if(!p)return;const it=o.userData.it,ox=it.x,oz=it.z;it.x=snap(p.x+dn.drag.dx);it.z=snap(p.z+dn.drag.dz);cur.clampItem(o);if(itemHitsGarden(o)){it.x=ox;it.z=oz;if(!dn.warned){dn.warned=1;toast('텃밭이랑 겹쳐서 거긴 못 놔')}}cur.poseItem(o);o.position.y=(o.userData.y||0)+Math.max(.1,o.userData.lift||0)}
  else{const dc=o.userData.dc,pb=planeHit('z',-3),pl=planeHit('x',-3),okB=pb&&pb.x>=-3&&pb.x<=3&&pb.y>=0&&pb.y<=3.4,okL=pl&&pl.z>=-3&&pl.z<=3&&pl.y>=0&&pl.y<=3.4;
   if(okB){dc.w='B';dc.u=snap(pb.x);dc.v=snap(pb.y)}else if(okL){dc.w='L';dc.u=snap(pl.z);dc.v=snap(pl.y)}else return;cur.poseDeco(o)}});
-function up(e){if(!dn)return;const d=dn;dn=null;if(d.drag&&d.drag.mbox){MBOX.position.y=0;if(d.moved){save();toast('우편함 옮겼어')}return}if(d.drag&&d.drag.garden){GARD.g.position.y=0;if(d.moved){save();return}{const nr=(GARD.g.rotation.y+PI/2)%(PI*2),pp=GARD.g.position;if(gHits(pp.x,pp.z,nr)){toast('돌리면 가구랑 겹쳐');return}}GARD.g.rotation.y=(GARD.g.rotation.y+PI/2)%(PI*2);const q=GARD.g.position;GARD.gd.pos=[q.x,q.z,GARD.g.rotation.y];const m=2.98,r=GARD.g.rotation.y,hx=Math.abs(Math.cos(r))*.68+Math.abs(Math.sin(r))*.23,hz=Math.abs(Math.sin(r))*.68+Math.abs(Math.cos(r))*.23;q.x=clamp(q.x,-m+hx,m-hx);q.z=clamp(q.z,-m+hz,m-hz);GARD.gd.pos=[q.x,q.z,r];save();toast('텃밭 돌렸어');return}if(d.drag&&d.moved){cur.restack();save()}else if(!d.moved)tap(e)}
+function up(e){if(!dn)return;const d=dn;dn=null;if(d.drag&&d.drag.mbox){MBOX.position.y=0;if(d.moved){save();toast('우편함 옮겼어')}return}if(d.drag&&d.drag.garden){GARD.g.position.y=0;if(d.moved){save();return}{const nr=(GARD.g.rotation.y+PI/2)%(PI*2),pp=GARD.g.position;if(gHits(pp.x,pp.z,nr)){toast('돌리면 가구랑 겹쳐');return}}GARD.g.rotation.y=(GARD.g.rotation.y+PI/2)%(PI*2);const q=GARD.g.position;GARD.gd.pos=[q.x,q.z,GARD.g.rotation.y];const m=2.98,r=GARD.g.rotation.y,hx=Math.abs(Math.cos(r))*.68+Math.abs(Math.sin(r))*.23,hz=Math.abs(Math.sin(r))*.68+Math.abs(Math.cos(r))*.23;q.x=clamp(q.x,-m+hx,4.1-hx);q.z=clamp(q.z,-m+hz,4.1-hz);GARD.gd.pos=[q.x,q.z,r];save();toast('텃밭 돌렸어');return}if(d.drag&&d.moved){if(d.drag.o&&d.drag.o.userData)d.drag.o.userData.lift=0;cur.restack();save()}else if(!d.moved)tap(e)}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{dn=null});
 function tap(e){cast(e);
  if(view==='apt'){const h=ray.intersectObjects(picks,false)[0];if(h){const id=h.object.userData.id;id==='me'?go('room'):go('door',id)}return}
@@ -5751,6 +5751,7 @@ function tap(e){cast(e);
  if(view==='room'||view==='friend'){const ih=ray.intersectObjects(cur.items,true)[0],io=ih&&kindOf(ih.object);if(io&&io.userData.kind==='item'&&useItem(io))return}
  if(ray.intersectObjects(cur.notes,false)[0]){notesSheet();return}
  closeSheet();
+ if(view==='room'&&me&&['stand','coffee','phone','happy'].indexOf(me.pose)<0){const p=planeHit('y',0);if(p){standUp();if(Math.abs(p.x)<2.75&&Math.abs(p.z)<2.75&&!cur.blocked(p.x,p.z))walkPath(me,p.x,p.z,()=>{ST.room.spot=[p.x,p.z];save()});else{const q=me.g.position;ST.room.spot=[q.x,q.z];save()}return}}
  if(view==='room'&&['stand','coffee','phone','happy'].indexOf(me.pose)>=0){const p=planeHit('y',0);if(p&&Math.abs(p.x)<2.75&&Math.abs(p.z)<2.75&&!cur.blocked(p.x,p.z))walkPath(me,p.x,p.z,()=>{ST.room.spot=[p.x,p.z];save()})}}
 
 // 광장 둘러보기: 끌기 = 이동 (놓으면 관성으로 미끄러짐), 두 손가락·마우스 휠 = 확대, 트랙패드 두 손가락 = 이동
@@ -7404,7 +7405,10 @@ const soon=()=>toast('아직 준비 중이야 · 지금은 구경만 할 수 있
 function applyBoot(B){
  Object.keys(SRV.cases).forEach(k=>{delete SRV.cases[k]});          // 정식에서는 데모 케이스를 쓰지 않는다
  AUTH=!!B.me;RES=null;FOUND=[];
- if(B.me){const sv=obj(B.me.state)?B.me.state:null;ST=clean(sv||defState());
+ if(B.me){let sv=obj(B.me.state)?B.me.state:null;
+  /* 이 폰에서 바꿨는데 서버에 못 올라간 게 있으면(다른 앱으로 넘어가며 끊긴 경우 등) 이 폰 것을 쓴다 */
+  try{const un=localStorage.getItem(KEY+'_uns'),ls=JSON.parse(localStorage.getItem(KEY)||'null');if(un&&sv&&obj(ls)&&obj(ls.me)&&obj(sv.me)&&ls.me.at===sv.me.at&&(ls._t||0)>Math.max(sv._t||0,0)){sv=ls;setTimeout(()=>{try{save()}catch(e){}},2500)}}catch(e){}
+  ST=clean(sv||defState());
   const okn=typeof B.me.nick==='string'&&!nickErr(B.me.nick)?B.me.nick:'';
   const mine=(Array.isArray(B.me.cases)?B.me.cases:[]).filter(c=>obj(c)&&typeof c.code==='string'&&CODE_RE.test(c.code)).slice(0,10).map(c=>({code:c.code,theme:has(THM,c.theme)?c.theme:null,at:num(c.at,0,TMAX(),Date.now())}));
   if(sv&&ST.me){if(okn)ST.me.nick=okn;ST.out=0;ST.myc=mine;      // 이름·케이스는 서버 값이 기준
@@ -7468,9 +7472,13 @@ codeStep=function(){withNick(code0)};assign=function(){withNick(assign0)};
 /* 방 저장: 서버로 올리기 */
 const save0=save;
 function push(){if(syncBusy){syncDirty=true;return}syncBusy=true;syncDirty=false;
- api('state',{state:ST}).then(r=>{syncBusy=false;if(r&&r.auth===0){AUTH=false;toast('로그인이 풀렸어요 · 다시 들어와 주세요');return}if(syncDirty)queue()})}
-function queue(){clearTimeout(syncT);syncT=setTimeout(push,1500)}
-save=function(){save0();if(DEMO||!AUTH||!ST||!ST.me)return;
+ LASTPUSH=Date.now();api('state',{state:ST}).then(r=>{syncBusy=false;if(r&&r.auth===0){AUTH=false;toast('로그인이 풀렸어요 · 다시 들어와 주세요');return}
+ if(!r||!r.ok){FAILS++;if(FAILS===3)toast('저장이 늦어지고 있어 · 이 폰엔 남아 있어');clearTimeout(syncT);syncT=setTimeout(push,Math.min(60000,4000*FAILS));return}
+ FAILS=0;if(syncDirty)queue();else{try{localStorage.removeItem(KEY+'_uns')}catch(e){}}})}
+let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(1500,10000-(Date.now()-LASTPUSH));syncT=setTimeout(push,w)}
+function flushNow(){if(DEMO||!AUTH||!ST||!ST.me)return;if(!localStorage.getItem(KEY+'_uns'))return;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify({state:ST})],{type:'application/json'}))}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
+save=function(){if(ST)ST._t=Date.now();save0();if(DEMO||!AUTH||!ST||!ST.me)return;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
  if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',{state:ST}).then(()=>api('auth',{mode:'logout'})).then(()=>wipe0());return}
  queue()};
 addEventListener('pagehide',()=>{if(DEMO||!AUTH||!ST||!ST.me)return;try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify({state:ST})],{type:'application/json'}))}catch(e){}});
@@ -7534,5 +7542,26 @@ return {boot,route,todaySheet,coupleSheet,setSheet,demoSheet,fortune,clean,isGue
  document.body.appendChild(b);
  setInterval(()=>{const sh=document.getElementById('sheet'),on=rzOn()&&!document.querySelector('#app.pp-ob')&&!(sh&&sh.classList.contains('on'));b.style.display=on?'flex':'none';r0.style.opacity=RZ>1?1:.35},300);
 })();
+</script>
+
+<script>
+/* 12/4 밤 테스터 피드백 2차 */
+const UNDO=[];
+function undoPush(){try{if(view!=='room'||!edit)return;const j=JSON.stringify(ST.room);if(UNDO[UNDO.length-1]!==j){UNDO.push(j);if(UNDO.length>40)UNDO.shift()}}catch(e){}}
+function undoDo(){if(!UNDO.length){toast('되돌릴 게 없어');return}ST.room=JSON.parse(UNDO.pop());select(null);go('room');edit=true;$('#lbl').classList.add('hide');setView(CAMS.edit,true);chrome();catSheet('f');save();toast('하나 되돌렸어')}
+function standUp(){if(!me)return;const o=me._on;me.setPose('stand');me.g.position.y=0;if(o){me.g.position.x=o[0];me.g.position.z=o[1]}me._on=null;me.snap();me.apply(0);if(ST.status!=='rest'&&['sleep','work','sit','chill'].indexOf(ST.status)>=0){ST.status='rest';if(myBub)myBub.el.textContent=STM.rest.t;chrome()}}
+const TINTS=[['원래 색',null],['화이트','#F4F1EA'],['크림','#EADFC8'],['원목','#C89A6A'],['월넛','#7A5236'],['그레이','#8E9196'],['블랙','#2B2B2E'],['세이지','#9DB39A'],['하늘','#A9C6DE'],['버터','#F0D98C'],['라벤더','#BFAFD8'],['코랄','#E8A08A']];
+function applyTint(p,t){p.traverse(o=>{if(!o.isMesh||!o.material||o.material.userData.fabk)return;if(!o.material.userData.tintOwn){o.material=o.material.clone();o.material.userData.tintOwn=1;o.material.userData.oc=o.material.color.clone()}
+ const oc=o.material.userData.oc;if(t==null||!TINTS[t]||!TINTS[t][1]){o.material.color.copy(oc);return}const c=new THREE.Color(TINTS[t][1]),l=oc.r*.3+oc.g*.59+oc.b*.11;o.material.color.copy(c).multiplyScalar(.55+.6*l)})}
+function colorSheet(o){if(!o||o.userData.kind!=='item')return;const it=o.userData.it,s=sheet();
+ head(s,'색 고르기',o.userData.fabable?'천 색을 골라':'가구 색을 골라');const g=el('div','grid');g.style.maxHeight='34vh';
+ const cell=(hex,name,on,lock,fn)=>{const b=el('button','cell'+(on?' on':''),null,()=>{if(lock){toast('뽑기에서 얻으면 쓸 수 있어');return}undoPush();fn();save();colorSheet(o)});const sw=el('i');sw.style.cssText='display:block;width:44px;height:44px;border-radius:50%;margin:6px auto 4px;border:2px solid rgba(0,0,0,.08);background:'+(hex||'linear-gradient(135deg,#fff 45%,#ccc 55%)');b.appendChild(sw);b.appendChild(el('span',null,lock?name+' 🔒':name));g.appendChild(b)};
+ if(o.userData.fabable)FAB.forEach((hex,i)=>cell(hex,(i+1)+'번',(it.f||0)===i,lockedFab(i),()=>{it.f=i;setFab(o,i)}));
+ else TINTS.forEach((q,i)=>cell(q[1],q[0],(it.t==null?0:it.t)===i,false,()=>{if(i===0)delete it.t;else it.t=i;applyTint(o,it.t)}));
+ s.appendChild(g);const r=el('div','row');r.appendChild(el('button','btn','다 골랐어',()=>{catSheet('f')}));s.appendChild(r)}
+(function(){const b=document.createElement('button');b.id='undob';b.textContent='↶ 되돌리기';
+ b.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:30;display:none;border:0;border-radius:999px;padding:9px 14px;font-family:inherit;font-weight:800;font-size:14px;line-height:1;background:#fff;color:#2A2433;box-shadow:0 4px 14px rgba(0,0,0,.12)';
+ b.onclick=e=>{e.stopPropagation();undoDo()};document.body.appendChild(b);
+ setInterval(()=>{const on=view==='room'&&edit&&!document.querySelector('#app.pp-ob');b.style.display=on?'block':'none';b.style.opacity=UNDO.length?1:.4;if(!edit&&UNDO.length&&view!=='room')UNDO.length=0},300)})();
 </script>
 </body></html>
