@@ -7407,7 +7407,8 @@ function applyBoot(B){
  AUTH=!!B.me;RES=null;FOUND=[];
  if(B.me){let sv=obj(B.me.state)?B.me.state:null;
   /* 이 폰에서 바꿨는데 서버에 못 올라간 게 있으면(다른 앱으로 넘어가며 끊긴 경우 등) 이 폰 것을 쓴다 */
-  try{const un=localStorage.getItem(KEY+'_uns'),ls=JSON.parse(localStorage.getItem(KEY)||'null');if(un&&sv&&obj(ls)&&obj(ls.me)&&obj(sv.me)&&ls.me.at===sv.me.at&&(ls._t||0)>Math.max(sv._t||0,0)){sv=ls;setTimeout(()=>{try{save()}catch(e){}},2500)}}catch(e){}
+  try{const un=localStorage.getItem(KEY+'_uns'),ls=JSON.parse(localStorage.getItem(KEY)||'null');if(un&&sv&&obj(ls)&&obj(ls.me)&&obj(sv.me)&&ls.me.at===sv.me.at&&(ls._t||0)>Math.max(sv._t||0,0)){sv=ls;setTimeout(()=>{try{save()}catch(e){}},2500)}
+   else if(!sv&&obj(ls)&&obj(ls.me)&&obj(ls.room)&&typeof B.me.nick==='string'&&ls.me.nick===B.me.nick&&Array.isArray(B.me.cases)&&B.me.cases.length){sv=ls;setTimeout(()=>{try{save();toast('이 폰에 남아 있던 방을 다시 올렸어')}catch(e){}},2500)}}catch(e){}
   ST=clean(sv||defState());
   const okn=typeof B.me.nick==='string'&&!nickErr(B.me.nick)?B.me.nick:'';
   const mine=(Array.isArray(B.me.cases)?B.me.cases:[]).filter(c=>obj(c)&&typeof c.code==='string'&&CODE_RE.test(c.code)).slice(0,10).map(c=>({code:c.code,theme:has(THM,c.theme)?c.theme:null,at:num(c.at,0,TMAX(),Date.now())}));
@@ -7475,13 +7476,13 @@ function push(){if(syncBusy){syncDirty=true;return}syncBusy=true;syncDirty=false
  LASTPUSH=Date.now();api('state',{state:ST}).then(r=>{syncBusy=false;if(r&&r.auth===0){AUTH=false;toast('로그인이 풀렸어요 · 다시 들어와 주세요');return}
  if(!r||!r.ok){FAILS++;if(FAILS===3)toast('저장이 늦어지고 있어 · 이 폰엔 남아 있어');clearTimeout(syncT);syncT=setTimeout(push,Math.min(60000,4000*FAILS));return}
  FAILS=0;if(syncDirty)queue();else{try{localStorage.removeItem(KEY+'_uns')}catch(e){}}})}
-let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(1500,10000-(Date.now()-LASTPUSH));syncT=setTimeout(push,w)}
-function flushNow(){if(DEMO||!AUTH||!ST||!ST.me)return;if(!localStorage.getItem(KEY+'_uns'))return;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify({state:ST})],{type:'application/json'}))}catch(e){}}
+let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(1500,5000-(Date.now()-LASTPUSH));syncT=setTimeout(push,w)}
+let LASTB=0;function flushNow(force){if(DEMO||!AUTH||!ST||!ST.me)return;const n=Date.now();if(n-LASTB<4000)return;if(!force&&!localStorage.getItem(KEY+'_uns'))return;if(syncBusy&&!syncDirty)return;LASTB=n;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify({state:ST})],{type:'application/json'}))}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
 save=function(){if(ST)ST._t=Date.now();save0();if(DEMO||!AUTH||!ST||!ST.me)return;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
  if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',{state:ST}).then(()=>api('auth',{mode:'logout'})).then(()=>wipe0());return}
  queue()};
-addEventListener('pagehide',()=>{if(DEMO||!AUTH||!ST||!ST.me)return;try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify({state:ST})],{type:'application/json'}))}catch(e){}});
+addEventListener('pagehide',()=>flushNow(true));
 wipe=function(){if(DEMO||!AUTH){wipe0();return}AUTH=false;clearTimeout(syncT);api('auth',{mode:'logout'}).then(()=>wipe0())};
 delSheet=function(){if(DEMO){del0();return}const s=sheet();head(s,'계정 삭제','되돌릴 수 없어');const b=el('div','pp-scroll');s.appendChild(b);
  b.appendChild(el('p','pp-p','방, 아바타, 코인과 아이템, 편지, 커플룸 기록이 서버에서도 전부 지워져. 등록한 케이스는 주인 없는 상태로 돌아가서 다시 등록할 수 있어.'));
