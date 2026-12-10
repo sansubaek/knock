@@ -7721,7 +7721,7 @@ function applyTint(p,t){p.traverse(o=>{if(!o.isMesh||!o.material||o.material.use
 function colorSheet(o){if(!o||o.userData.kind!=='item')return;if(edit&&window.__ppFold){window.__ppFold=false;try{ppEditCam()}catch(x){}}const it=o.userData.it,s=sheet();
  head(s,'색 고르기',o.userData.fabable?'천 색을 골라':'가구 색을 골라');const g=el('div','grid');g.id='colg';g.style.maxHeight='34vh';
  const cell=(hex,name,on,lock,fn)=>{const b=el('button','cell swc'+(on?' on':''),null,()=>{if(lock){toast('뽑기에서 얻으면 쓸 수 있어');return}const gy=g.scrollTop;undoPush();fn();save();colorSheet(o);const g2=$('#sheet .grid');if(g2)g2.scrollTop=gy});const sw=el('i');sw.style.background=(hex||'linear-gradient(135deg,#fff 45%,#ccc 55%)');b.appendChild(sw);b.appendChild(el('span',null,lock?name+' 🔒':name));g.appendChild(b)};
- if(o.userData.fabable)FAB.forEach((hex,i)=>cell(hex,(i+1)+'번',(it.f||0)===i,lockedFab(i),()=>{it.f=i;setFab(o,i)}));
+ if(o.userData.fabable)FAB.forEach((hex,i)=>cell(hex,(['세이지','크림','테라코타','슬레이트','차콜','로즈','머스터드','하늘','라벤더','화이트','노을 코랄','곰돌이 카멜','피팟 그린','블랙톤','플랜트 그린','코스믹 퍼플','파스텔 핑크','캐빈 우드','체리 레드','라벤더 펄'][i])||((i+1)+'번'),(it.f||0)===i,lockedFab(i),()=>{it.f=i;setFab(o,i)}));
  else TINTS.forEach((q,i)=>cell(q[1],q[0],(it.t==null?0:it.t)===i,false,()=>{if(i===0)delete it.t;else it.t=i;applyTint(o,it.t)}));
  s.appendChild(g);const r=el('div','row');r.appendChild(el('button','btn','다 골랐어',()=>{catSheet('f')}));s.appendChild(r)}
 (function(){const b=document.createElement('button');b.id='undob';b.textContent='↶ 되돌리기';
