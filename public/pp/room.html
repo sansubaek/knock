@@ -538,6 +538,21 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .btn.dim{opacity:.45}
 /* 이름표가 겹칠 때: 말풍선 > 이름 > 펫·텃밭 순으로 위에 */
 .tag.pet{z-index:1}.tag.name{z-index:2}.tag.bub,.tag.plate{z-index:3}
+/* ===== 12/14 폰 세로가 짧을 때 꾸미기 시트가 방을 가리던 것 =====
+   사파리 주소창·인앱 브라우저 때문에 세로가 550~700px 인 폰에서 색 고르기·가구 목록이 방 아래쪽을 덮었다.
+   제목(약 110px)과 방이 차지하는 높이(화면 폭의 약 71%)를 뺀 만큼만 시트가 올라오게 한다. */
+@media (orientation:portrait){
+#app.pp-ed #sheet{max-height:max(184px,calc(100% - 110px - min(71vw,398px)))}
+#app.pp-ed #sheet>.grid,#app.pp-ed #ssbox{min-height:0}
+}
+/* 짧은 화면에서는 색 고르기를 한 줄(옆으로 넘기기)로 */
+@media (orientation:portrait) and (max-height:740px){
+#app.pp-ed #colg{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;max-height:none!important;padding:2px 14px 8px;scrollbar-width:none;flex:none;-webkit-overflow-scrolling:touch}
+#app.pp-ed #colg::-webkit-scrollbar{display:none}
+#app.pp-ed #colg .cell{flex:0 0 66px;width:66px;height:70px}
+#app.pp-ed #colg+.row{padding-top:0;padding-bottom:10px}
+#app.pp-ed #colg+.row .btn{padding-top:10px;padding-bottom:10px}
+}
 </style></head>
 <body>
 <div id="app" class="v-room">
@@ -7720,10 +7735,10 @@ function applyTint(p,t){p.traverse(o=>{if(!o.isMesh||!o.material||o.material.use
  const oc=o.material.userData.oc;if(t==null||!TINTS[t]||!TINTS[t][1]){o.material.color.copy(oc);return}const c=new THREE.Color(TINTS[t][1]),l=oc.r*.3+oc.g*.59+oc.b*.11;o.material.color.copy(c).multiplyScalar(.55+.6*l)})}
 function colorSheet(o){if(!o||o.userData.kind!=='item')return;if(edit&&window.__ppFold){window.__ppFold=false;try{ppEditCam()}catch(x){}}const it=o.userData.it,s=sheet();
  head(s,'색 고르기',o.userData.fabable?'천 색을 골라':'가구 색을 골라');const g=el('div','grid');g.id='colg';g.style.maxHeight='34vh';
- const cell=(hex,name,on,lock,fn)=>{const b=el('button','cell swc'+(on?' on':''),null,()=>{if(lock){toast('뽑기에서 얻으면 쓸 수 있어');return}const gy=g.scrollTop;undoPush();fn();save();colorSheet(o);const g2=$('#sheet .grid');if(g2)g2.scrollTop=gy});const sw=el('i');sw.style.background=(hex||'linear-gradient(135deg,#fff 45%,#ccc 55%)');b.appendChild(sw);b.appendChild(el('span',null,lock?name+' 🔒':name));g.appendChild(b)};
+ const cell=(hex,name,on,lock,fn)=>{const b=el('button','cell swc'+(on?' on':''),null,()=>{if(lock){toast('뽑기에서 얻으면 쓸 수 있어');return}const gy=g.scrollTop,gx=g.scrollLeft;undoPush();fn();save();colorSheet(o);const g2=$('#sheet .grid');if(g2){g2.scrollTop=gy;g2.scrollLeft=gx}});const sw=el('i');sw.style.background=(hex||'linear-gradient(135deg,#fff 45%,#ccc 55%)');b.appendChild(sw);b.appendChild(el('span',null,lock?name+' 🔒':name));g.appendChild(b)};
  if(o.userData.fabable)FAB.forEach((hex,i)=>cell(hex,(['세이지','크림','테라코타','슬레이트','차콜','로즈','머스터드','하늘','라벤더','화이트','노을 코랄','곰돌이 카멜','피팟 그린','블랙톤','플랜트 그린','코스믹 퍼플','파스텔 핑크','캐빈 우드','체리 레드','라벤더 펄'][i])||((i+1)+'번'),(it.f||0)===i,lockedFab(i),()=>{it.f=i;setFab(o,i)}));
  else TINTS.forEach((q,i)=>cell(q[1],q[0],(it.t==null?0:it.t)===i,false,()=>{if(i===0)delete it.t;else it.t=i;applyTint(o,it.t)}));
- s.appendChild(g);const r=el('div','row');r.appendChild(el('button','btn','다 골랐어',()=>{catSheet('f')}));s.appendChild(r)}
+ s.appendChild(g);const r=el('div','row');r.appendChild(el('button','btn','다 골랐어',()=>{catSheet('f')}));s.appendChild(r);try{const on=g.querySelector('.on');if(on&&g.scrollWidth>g.clientWidth+4)g.scrollLeft=Math.max(0,on.offsetLeft-g.clientWidth/2+on.offsetWidth/2)}catch(x){}}
 (function(){const b=document.createElement('button');b.id='undob';b.textContent='↶ 되돌리기';
  b.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top) + 64px);z-index:30;display:none;border:0;border-radius:999px;padding:9px 14px;font-family:inherit;font-weight:800;font-size:14px;line-height:1;background:#fff;color:#2A2433;box-shadow:0 4px 14px rgba(0,0,0,.12)';
  b.onclick=e=>{e.stopPropagation();undoDo()};document.body.appendChild(b);
@@ -8019,5 +8034,27 @@ function ppUnstick(){if(view!=='room'||!me||!cur||me._on)return;if(['stand','cof
  if(!inside&&GARD&&GARD.g&&GARD.g.parent){try{const g=GARD.g.position,h=gHalf(GARD.g.rotation.y);inside=Math.abs(x-g.x)<h[0]-.02&&Math.abs(z-g.z)<h[1]-.02}catch(e){}}
  if(!inside)return;const e=navExit([x,z]);if(!e)return;me.g.position.set(e[0],0,e[1]);try{me.snap()}catch(_){}ST.room.spot=[e[0],e[1]];try{save()}catch(_){}}
 
+</script>
+
+<script>
+/* 12/14 가구를 고르면 목록이 아래로 내려간다: 방과 화살표가 목록에 가리지 않게.
+   카메라는 그대로 두고 시트만 접는다 (끄는 도중에 방이 움직이지 않게).
+   빈 바닥·탭·"목록 펴기"를 누르면 선택이 풀리고 목록이 다시 올라온다. 직접 접어 둔 상태(__ppFold)는 건드리지 않는다. */
+(function(){let auto=false,told=false;
+ const S=()=>document.getElementById('sheet');
+ const isCat=s=>!!s&&s.classList.contains('on')&&!!s.querySelector('.foldh')&&!s.querySelector('#colg');
+ const lab=(s,t)=>{try{const h=s.querySelector('.foldh');if(!h)return;const sp=h.querySelector('span');if(sp&&sp.textContent!==t)sp.textContent=t;h.setAttribute('aria-label','가구 '+t)}catch(e){}};
+ function sync(){try{if(typeof edit==='undefined'||!edit||view!=='room'){auto=false;return}
+  const s=S();if(!isCat(s)||window.__ppFold){if(window.__ppFold)auto=false;return}
+  const f=s.classList.contains('fold'),pk=!!sel||!!window.__ppAlt;
+  if(pk&&!f){s.classList.add('fold');auto=true;lab(s,'목록 펴기');if(!told){told=true;toast('목록은 잠깐 내렸어 · 빈 바닥을 누르면 다시 올라와')}}
+  else if(pk&&f&&auto)lab(s,'목록 펴기');
+  else if(!pk&&f&&auto){s.classList.remove('fold');auto=false;lab(s,'목록 접기')}
+ }catch(e){}}
+ setInterval(sync,100);
+ document.addEventListener('click',e=>{try{if(!auto)return;const s=S(),t=e.target;if(!s||!t||!t.closest||!s.contains(t))return;
+  if(t.closest('.foldh')){e.stopPropagation();e.preventDefault();select(null);sync();return}
+  if(t.closest('.tabs button')){select(null);auto=false}}catch(x){}},true);
+})();
 </script>
 </body></html>
