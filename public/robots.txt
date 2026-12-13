@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /room
+Disallow: /pp/
+Disallow: /c/
+Disallow: /api/
+Disallow: /admin
+Disallow: /my
+Disallow: /login
+Disallow: /signup
+Disallow: /account
+Disallow: /onboarding
+Disallow: /auth
+
+Sitemap: https://peapod.kr/sitemap.xml
