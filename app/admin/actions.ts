@@ -68,6 +68,8 @@ export async function reissueCode(_prev: IssueState, form: FormData): Promise<Is
     const id = String(form.get('qr') ?? '').toUpperCase()
     const { data: q } = await db.from('qr_codes').select('id, line, code_used_at, status').eq('id', id).maybeSingle()
     if (!q) return { ok: false, message: '없는 QR이에요.', items: [] }
+    const { data: m } = await db.from('qr_codes').select('claim_mode').eq('id', id).maybeSingle()
+    if (m?.claim_mode === 'ticket') return { ok: false, message: '카드와 짝이 없는 케이스예요. 재고 · 등록권에서 등록권 1장을 새로 만들어 보내 주세요.', items: [] }
     if (q.code_used_at) return { ok: false, message: '이미 등록된 케이스는 코드를 다시 만들 수 없어요. 주인 이전이 필요하면 따로 처리해야 해요.', items: [] }
     const code = newActivationCode()
     await db.from('qr_codes').update({ code_hmac: hmacCode(code), failed_attempts: 0, locked_until: null }).eq('id', id)
@@ -110,7 +112,8 @@ export async function updateOrder(form: FormData) {
   const status = String(form.get('status') ?? '')
   const memo = str(form.get('memo'), 500)
   const patch: Record<string, string> = { admin_memo: memo }
-  if (ORDER_STATUS.includes(status)) patch.status = status
+  // 화면을 연 뒤 QR 발급 등으로 상태가 바뀌었을 수 있으니, 직접 바꾼 경우에만 저장한다
+  if (ORDER_STATUS.includes(status) && status !== String(form.get('was') ?? '')) patch.status = status
   await db.from('orders').update(patch).eq('id', id)
   await log(db, user.id, 'order.update', `${id} ${status}`)
   revalidatePath('/admin/orders')

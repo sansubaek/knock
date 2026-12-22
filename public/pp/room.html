@@ -5970,6 +5970,54 @@ Object.assign(THM,{
   art:(x,w,h)=>{x.fillStyle='#e9dcc4';x.fillRect(0,0,w,h);x.fillStyle='#5d7659';x.beginPath();x.moveTo(w/2,h*.2);x.lineTo(w*.2,h*.75);x.lineTo(w*.8,h*.75);x.fill();x.fillStyle='#7a5a40';x.fillRect(w*.46,h*.75,w*.08,h*.1)}}});
 ['black','plant','cosmic','pastel','cabin'].forEach(k=>{THK.push(k);THM[k].fi=FAB.length;FAB.push(THM[k].fab)});
 THM.sunset.kind=THM.doodle.kind=THM.door.kind='case';
+/* ---- 파는 케이스 6종 = 방 테마 6개 (12/22). 순서를 바꾸면 저장된 방의 색과 포스터가 어긋나므로 뒤에만 덧붙인다 ---- */
+Object.assign(THM,(function(){
+ const rnd=s=>()=>{s=(s*9301+49297)%233280;return s/233280};
+ const cherry=(x,cx,cy,s,leaf)=>{x.save();x.translate(cx,cy);x.scale(s,s);x.lineCap='round';x.strokeStyle='#2c5236';x.lineWidth=4;
+  x.beginPath();x.moveTo(-20,14);x.quadraticCurveTo(-10,-18,14,-40);x.stroke();x.beginPath();x.moveTo(22,20);x.quadraticCurveTo(22,-10,14,-40);x.stroke();
+  if(leaf!==false){x.fillStyle='#2f7040';x.beginPath();x.moveTo(14,-40);x.quadraticCurveTo(46,-44,52,-8);x.quadraticCurveTo(20,-10,14,-40);x.fill()}
+  [[-20,28,18],[22,34,17]].forEach(c=>{x.fillStyle='#8f1620';x.beginPath();x.arc(c[0],c[1],c[2],0,7);x.fill();x.fillStyle='#b32430';x.beginPath();x.arc(c[0]-2,c[1]-2,c[2]*.78,0,7);x.fill();x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(c[0]-7,c[1]-7,4,6,.6,0,7);x.fill()});x.restore()};
+ const star=(x,cx,cy,r)=>{x.beginPath();for(let i=0;i<=5;i++){const a=-PI/2+i*PI*4/5,px=cx+Math.cos(a)*r,py=cy+Math.sin(a)*r;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()};
+ const ghost=(x,cx,cy,s)=>{x.beginPath();x.moveTo(cx-10*s,cy+14*s);x.lineTo(cx-10*s,cy-4*s);x.arc(cx,cy-4*s,10*s,PI,0);x.lineTo(cx+10*s,cy+14*s);x.lineTo(cx+5*s,cy+9*s);x.lineTo(cx,cy+14*s);x.lineTo(cx-5*s,cy+9*s);x.closePath();x.stroke();[-1,1].forEach(q=>{x.beginPath();x.arc(cx+q*4*s,cy-4*s,1.4*s,0,7);x.fill()})};
+ const moon=(x,cx,cy,r)=>{x.beginPath();x.arc(cx,cy,r,.7,5.2);x.quadraticCurveTo(cx-r*.3,cy+r*.1,cx+Math.cos(.7)*r,cy+Math.sin(.7)*r);x.stroke()};
+ const cup=(x,cx,cy,s)=>{x.beginPath();x.moveTo(cx-10*s,cy-5*s);x.lineTo(cx-8*s,cy+8*s);x.lineTo(cx+8*s,cy+8*s);x.lineTo(cx+10*s,cy-5*s);x.closePath();x.stroke();x.beginPath();x.arc(cx+12*s,cy+1*s,4*s,-1.3,1.5);x.stroke();[-4,3].forEach(q=>{x.beginPath();x.moveTo(cx+q*s,cy-9*s);x.quadraticCurveTo(cx+(q+4)*s,cy-13*s,cx+q*s,cy-18*s);x.stroke()})};
+ const waves=(x,w,h,n,seed)=>{const r=rnd(seed),C=['#a9b6e2','#f1e7d3','#c3cbea','#fbf5e8','#94a4d8','#e8ddc8','#b7c1e8'];x.fillStyle='#c6cdea';x.fillRect(0,0,w,h);
+  for(let i=0;i<n;i++){const y=h*(i+.2)/n,k=1+(i%2),ph=r()*6.28,am=h*(.018+r()*.03),th=h/n*(.7+r()*.8);x.fillStyle=C[(i+((r()*3)|0))%C.length];x.beginPath();x.moveTo(0,h);for(let q=0;q<=32;q++){const px=q/32*w;x.lineTo(px,y+Math.sin(px/w*6.2832*k+ph)*am)}for(let q=32;q>=0;q--){const px=q/32*w;x.lineTo(px,y+th+Math.sin(px/w*6.2832*k+ph+.35)*am)}x.closePath();x.fill();
+   x.strokeStyle='rgba(255,255,255,.6)';x.lineWidth=Math.max(1,h/150);x.beginPath();for(let q=0;q<=32;q++){const px=q/32*w,py=y+Math.sin(px/w*6.2832*k+ph)*am;q?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+   x.strokeStyle='rgba(90,105,160,.2)';x.beginPath();for(let q=0;q<=32;q++){const px=q/32*w,py=y+th*.45+Math.sin(px/w*6.2832*k+ph+.2)*am;q?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}};
+ const pearl=(x,cx,cy,r)=>{x.fillStyle='rgba(120,70,75,.18)';x.beginPath();x.ellipse(cx+r*.25,cy+r*.45,r,r*.8,0,0,7);x.fill();const g=x.createRadialGradient(cx-r*.35,cy-r*.4,r*.1,cx,cy,r);g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#f8ece8');g.addColorStop(1,'#d3b0ae');x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+ const satin=(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);[[0,'#e6bfbf'],[.12,'#f4dad8'],[.27,'#dcaeb0'],[.42,'#f1d3d1'],[.55,'#e2b8b9'],[.7,'#f6dfdc'],[.86,'#dbadaf'],[1,'#e6bfbf']].forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,w,h)};
+ const pawCat=(x,cx,cy,s)=>{x.fillStyle='#d9884a';x.beginPath();x.arc(cx,cy,20*s,0,7);x.fill();[-1,1].forEach(q=>{x.beginPath();x.moveTo(cx+q*19*s,cy-6*s);x.lineTo(cx+q*17*s,cy-27*s);x.lineTo(cx+q*4*s,cy-18*s);x.fill()});x.fillStyle='#fbeedd';x.beginPath();x.ellipse(cx,cy+8*s,10*s,7*s,0,0,7);x.fill();x.strokeStyle='#b8662e';x.lineWidth=2.6*s;x.lineCap='round';[-6,0,6].forEach(q=>{x.beginPath();x.moveTo(cx+q*s,cy-18*s);x.lineTo(cx+q*.8*s,cy-11*s);x.stroke()});x.fillStyle='#3a2a20';[-1,1].forEach(q=>{x.beginPath();x.arc(cx+q*8*s,cy-1*s,2.3*s,0,7);x.fill()});x.beginPath();x.arc(cx,cy+5*s,1.8*s,0,7);x.fill()};
+ return {
+ todo:{n:'할 일 없음',kind:'case',fab:'#5f77c2',
+  wall:{n:'줄노트',c:'#f8f5ea',rx:1,ry:1,draw:(x,w,h)=>{x.fillStyle='#f8f5ea';x.fillRect(0,0,w,h);x.fillStyle='#a9bbdd';for(let i=1;i<13;i++)x.fillRect(0,i*h/13,w,2);x.fillStyle='#e59a94';x.fillRect(w*.09,0,2,h);
+   x.strokeStyle='rgba(166,124,82,.4)';x.lineWidth=3;x.beginPath();x.ellipse(w*.62,h*.3,11,18,0,0,7);x.stroke();x.lineWidth=1.2;x.beginPath();x.ellipse(w*.625,h*.302,13,21,0,.4,4.4);x.stroke()}},
+  floor:{n:'연한 원목',c:'#ecdfc7',p:'plank',c2:'#dccbad'},
+  art:(x,w,h)=>{x.fillStyle='#fbf8ee';x.fillRect(0,0,w,h);x.fillStyle='#ccd6e8';for(let i=1;i<13;i++)x.fillRect(0,i*h/13,w,1);x.fillStyle='#e6a9a4';x.fillRect(12,0,1.4,h);x.fillStyle='#2f4596';x.font='600 17px "Comic Sans MS","Nanum Pen Script",cursive';x.textAlign='left';x.fillText('to do:',22,34);x.strokeStyle='#2f4596';x.lineWidth=2;x.font='600 14px "Comic Sans MS","Nanum Pen Script",cursive';['nothing','nap','stay in'].forEach((t,i)=>{const y=58+i*25;x.strokeRect(22,y-10,11,11);x.fillText(t,41,y);if(i===2){x.beginPath();x.moveTo(21,y-11);x.lineTo(35,y+2);x.moveTo(35,y-11);x.lineTo(21,y+2);x.stroke()}});x.strokeStyle='rgba(166,124,82,.45)';x.lineWidth=3;x.beginPath();x.arc(94,134,15,0,7);x.stroke()}},
+ wave:{n:'물감 파도',kind:'case',fab:'#8c9cd2',
+  wall:{n:'물감 파도',c:'#bac4e6',rx:1,ry:1,draw:(x,w,h)=>waves(x,w,h,13,11)},
+  floor:{n:'모래색 원목',c:'#efe3cd',p:'plank',c2:'#dfcfb3'},
+  art:(x,w,h)=>{waves(x,w,h,11,5);x.fillStyle='#fffdf6';x.beginPath();x.moveTo(44,44);x.lineTo(84,44);x.lineTo(74,56);x.lineTo(54,56);x.fill();x.fillStyle='#e6e2da';x.beginPath();x.moveTo(64,24);x.lineTo(78,44);x.lineTo(52,44);x.fill()}},
+ chalk:{n:'혼잣말 칠판',kind:'case',fab:'#e4e0d4',
+  wall:{n:'칠판',c:'#26282a',rx:1.5,ry:1,draw:(x,w,h)=>{x.fillStyle='#26282a';x.fillRect(0,0,w,h);const r=rnd(3);x.fillStyle='rgba(255,255,255,.035)';for(let i=0;i<26;i++){x.beginPath();x.ellipse(r()*w,r()*h,20+r()*40,3+r()*7,-.3,0,7);x.fill()}
+   x.strokeStyle='rgba(248,246,240,.82)';x.fillStyle='rgba(248,246,240,.82)';x.lineWidth=2;x.lineCap='round';x.lineJoin='round';star(x,w*.16,h*.2,11);star(x,w*.9,h*.36,8);star(x,w*.62,h*.12,7);moon(x,w*.4,h*.2,13);ghost(x,w*.76,h*.24,1);cup(x,w*.22,h*.46,1);ghost(x,w*.5,h*.44,.75);star(x,w*.7,h*.52,6);
+   x.font='600 15px "Comic Sans MS","Nanum Pen Script",cursive';x.textAlign='left';x.save();x.translate(w*.34,h*.66);x.rotate(-.05);x.fillText("it's fine",0,0);x.beginPath();x.moveTo(0,6);x.lineTo(56,5);x.stroke();x.restore()}},
+  floor:{n:'교실 마루',c:'#b98f63',p:'plank',c2:'#a27a51'},
+  art:(x,w,h)=>{x.fillStyle='#17181a';x.fillRect(0,0,w,h);x.strokeStyle=x.fillStyle='#f5f3ec';x.lineWidth=2.4;x.lineCap='round';x.font='600 17px "Comic Sans MS","Nanum Pen Script",cursive';x.textAlign='left';x.fillText('nobody',18,72);x.fillText('texted',18,94);x.fillText("it's fine",18,120);x.beginPath();x.moveTo(18,127);x.lineTo(80,125);x.stroke();moon(x,48,30,12);star(x,90,28,10);ghost(x,98,84,1.1);star(x,102,136,7)}},
+ cherry:{n:'큰 체리',kind:'case',fab:'#a92632',
+  wall:{n:'체리',c:'#fbf3dc',rx:2,ry:1.2,draw:(x,w,h)=>{x.fillStyle='#fbf3dc';x.fillRect(0,0,w,h);cherry(x,w*.27,h*.3,1);cherry(x,w*.74,h*.78,1);x.fillStyle='#d8402f';[[.7,.16],[.9,.42],[.5,.52],[.12,.7],[.36,.9],[.06,.1]].forEach(p=>{x.beginPath();x.arc(p[0]*w,p[1]*h,6,0,7);x.fill()})}},
+  floor:{n:'크림 원목',c:'#e7cfa6',p:'plank',c2:'#d6ba8c'},
+  art:(x,w,h)=>{x.fillStyle='#fbf3dc';x.fillRect(0,0,w,h);cherry(x,w*.46,h*.52,1.55);x.fillStyle='#d8402f';[[.14,.12],[.86,.9],[.16,.9],[.9,.12]].forEach(p=>{x.beginPath();x.arc(p[0]*w,p[1]*h,5,0,7);x.fill()})}},
+ news:{n:'신문냥',kind:'case',fab:'#cf8546',
+  wall:{n:'신문지',c:'#ebe5d6',rx:1.5,ry:1,draw:(x,w,h)=>{x.fillStyle='#ebe5d6';x.fillRect(0,0,w,h);const r=rnd(17);x.fillStyle='#4a463f';x.textAlign='center';x.font='900 21px Georgia,"Times New Roman",serif';x.fillText('THE PEAPOD TIMES',w/2,27,w-20);x.fillRect(10,36,w-20,1.6);x.fillRect(10,40,w-20,.8);
+   for(let c=0;c<4;c++){const x0=12+c*59;let y=52;while(y<h-6){if(c===1&&y>84&&y<144){x.fillStyle='#cbc3b2';x.fillRect(x0,84,112,62);pawCat(x,x0+56,120,.95);y=154;continue}if(c===2&&y>84&&y<152){y=154;continue}x.fillStyle=(r()<.07)?'rgba(74,70,63,.75)':'rgba(74,70,63,.3)';x.fillRect(x0,y,r()<.15?28+r()*18:52,2);y+=6}}}},
+  floor:{n:'골목 돌바닥',c:'#c2b59f',p:'check',c2:'#b5a78f',rx:4,ry:4},
+  art:(x,w,h)=>{x.fillStyle='#d9cbb0';x.fillRect(0,0,w,h);pawCat(x,w/2,52,1.35);x.fillStyle='#f0ebdd';x.save();x.translate(w/2,112);x.beginPath();x.moveTo(-52,-30);x.lineTo(0,-24);x.lineTo(52,-30);x.lineTo(50,36);x.lineTo(0,42);x.lineTo(-50,36);x.fill();x.strokeStyle='#b9b09b';x.lineWidth=1.4;x.beginPath();x.moveTo(0,-24);x.lineTo(0,42);x.stroke();x.fillStyle='#4a463f';x.textAlign='center';x.font='900 9px Georgia,serif';x.fillText('PEAPOD',-26,-14);x.fillText('TIMES',26,-14);x.fillStyle='rgba(74,70,63,.4)';for(let i=0;i<7;i++){x.fillRect(-46,-6+i*6,40,2);x.fillRect(6,-6+i*6,40,2)}x.restore();x.fillStyle='#d9884a';[-1,1].forEach(q=>{x.beginPath();x.ellipse(w/2+q*52,104,8,10,0,0,7);x.fill()})}},
+ satin:{n:'진주 새틴',kind:'case',fab:'#d3a0a3',
+  wall:{n:'새틴',c:'#e8c4c3',rx:1.6,ry:1,draw:(x,w,h)=>{satin(x,w,h);[[.14,.2,13],[.23,.27,8],[.5,.13,10],[.6,.2,16],[.7,.29,8],[.88,.2,11],[.36,.42,9],[.82,.46,8]].forEach(p=>pearl(x,p[0]*w,p[1]*h,p[2]))}},
+  floor:{n:'분홍 대리석',c:'#f3e5e1',rx:2,ry:2,draw:(x,w,h)=>{x.fillStyle='#f3e5e1';x.fillRect(0,0,w,h);x.strokeStyle='rgba(203,160,160,.45)';x.lineWidth=2;[[0,60,90,20,160,90,256,60],[0,190,70,230,170,160,256,190]].forEach(p=>{x.beginPath();x.moveTo(p[0],p[1]);x.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);x.stroke()});x.strokeStyle='rgba(160,120,120,.25)';x.lineWidth=1.5;x.strokeRect(0,0,w,h)}},
+  art:(x,w,h)=>{satin(x,w,h);[[38,46,15],[64,64,20],[92,48,11],[50,88,9],[90,88,14],[74,112,8]].forEach(p=>pearl(x,p[0],p[1],p[2]))}}};
+})());
 // 테마 세트 = 방 + 옷 (가격은 정가)
 const SETS={black:{price:4900,look:{top:'knit',bot:'slacks',shoe:'longboot'}},
  plant:{price:4900,look:{top:'mtm',bot:'jeans',shoe:'sneaker',acc:'sprout'}},
@@ -5984,6 +6032,8 @@ function themeOwned(k){if(!k)return true;const T=THM[k];eco();if(TEST_OPEN||ST.a
 const GI=[{id:'bunny',t:'acc',n:'토끼 귀 머리띠',r:'일반',p:15},{id:'cherry',t:'fab',n:'체리 레드 패브릭',hex:'#b9353f',r:'일반',p:15},{id:'pearl',t:'fab',n:'라벤더 펄 패브릭',hex:'#cbbde6',r:'일반',p:15},
  {id:'neon',t:'deco',n:'PeaPod 네온사인',r:'레어',p:15},{id:'star',t:'acc',n:'별 머리핀',r:'레어',p:15},{id:'crown',t:'acc',n:'왕관',r:'전설',p:10}];
 const GIM={};GI.forEach(g=>{GIM[g.id]=g;if(g.t==='fab'){g.fi=FAB.length;FAB.push(g.hex)}if(g.t==='cloth'){g.ci=CLOTH.length;CLOTH.push(g.hex)}});
+// 뽑기 패브릭 색 번호가 밀리지 않게, 새 케이스 테마 색은 그 뒤에 붙인다
+['todo','wave','chalk','cherry','news','satin'].forEach(k=>{THK.push(k);THM[k].fi=FAB.length;FAB.push(THM[k].fab)});
 const has=id=>{eco();return ST.admin!==false||!GIM[id]||!!ST.inv[id]};
 const lockedFab=i=>GI.some(g=>g.fi===i&&!has(g.id)),lockedCloth=i=>GI.some(g=>g.ci===i&&!has(g.id)),lockedAcc=a=>!!GIM[a]&&!has(a);
 function nextFab(i){for(let n=1;n<=FAB.length;n++){const j=(i+n)%FAB.length;if(!lockedFab(j))return j}return i}
@@ -7279,7 +7329,7 @@ function codeStep(){const member=!isGuest(),c=card(member?0:3,member?0:steps());
   if(r.ok){ins.forEach(i=>i.blur());assign();return}w.classList.remove('bad');void w.offsetWidth;w.classList.add('bad');
   er.textContent=r.msg?r.msg:r.wait?'여러 번 틀렸어요. '+r.wait+'초 뒤에 다시 시도해 주세요.':'코드가 맞지 않아요. 다시 확인해 주세요.'+(typeof r.left==='number'&&r.left>0?' (남은 시도 '+r.left+'번)':'');ins.forEach(i=>i.value='');ins[0].focus()})};
  c.appendChild(el('button','pp-btn','등록하기',sub));
- c.appendChild(el('button','pp-link','코드 카드를 잃어버렸어요',()=>{const s=sheet();head(s,'코드 카드를 잃어버렸어요');const b=el('div','pp-scroll');b.appendChild(el('p','pp-p','구매 내역으로 본인 확인을 한 뒤 새 코드를 보내 드려요. 이전 코드는 그때부터 쓸 수 없어요. peapod.kr 문의하기로 주문 정보를 보내 주세요.'));b.appendChild(el('button','pp-btn','확인',closeSheet));s.appendChild(b)}));
+ c.appendChild(el('button','pp-link','코드 카드를 잃어버렸어요',()=>{const s=sheet();head(s,'코드 카드를 잃어버렸어요');const b=el('div','pp-scroll');b.appendChild(el('p','pp-p','구매 내역을 확인한 뒤 새 코드를 보내 드려요. peapod.kr 문의하기로 주문 정보를 보내 주세요.'));b.appendChild(el('button','pp-btn','확인',closeSheet));s.appendChild(b)}));
  if(SRV.cases[FLOW.cs.code]&&SRV.cases[FLOW.cs.code].reg)c.appendChild(el('p','pp-note','데모 코드: '+SRV.cases[FLOW.cs.code].reg))}
 
 /* ---------- 7. 방 배정 → 입장 ---------- */
@@ -7295,7 +7345,7 @@ function result(cs,member){const c=card(member?0:steps(),member?0:steps());
  if(member){H(c,'케이스를',' ',['등록했어요.']);const k=el('div','pp-key');keyRow(k,'케이스',cs.code);if(cs.theme)keyRow(k,'열린 테마',THM[cs.theme].n,THM[cs.theme].fab);c.appendChild(k);
   if(cs.theme&&ST.room.theme!==cs.theme){c.appendChild(el('button','pp-btn','방을 '+THM[cs.theme].n+' 테마로 바꾸기',()=>{setTheme(cs.theme);enter()}));c.appendChild(el('button','pp-btn l','지금 방 그대로 두기',enter))}else c.appendChild(el('button','pp-btn','내 방으로',enter));return}
  H(c,nick()+'님의 방이','\n',['배정됐어요.']);const k=el('div','pp-key');keyRow(k,'주소','PeaPod '+ST.me.addr);keyRow(k,'열쇠',cs?'케이스 '+cs.code:'아직 없어요');
- keyRow(k,'방 테마',cs&&cs.theme?THM[cs.theme].n:'기본',cs&&cs.theme?THM[cs.theme].fab:null);keyRow(k,'공개 범위','친구만');c.appendChild(k);
+ keyRow(k,'방 테마',cs&&cs.theme?THM[cs.theme].n:'기본',cs&&cs.theme?THM[cs.theme].fab:null);keyRow(k,'공개 범위','QR 찍은 사람');c.appendChild(k);
  P(c,cs?'문패를 걸어뒀어요. 친구가 내 케이스 QR을 찍으면 이 문 앞으로 와요.':'문패를 걸어뒀어요. 케이스를 등록하면 그 케이스의 테마가 열려요.');c.appendChild(el('button','pp-btn','문 열고 들어가기',enter))}
 function keyRow(k,a,b,col){const r=el('div','r');r.appendChild(el('span',null,a));const v=el('b');if(col){const s=el('i','sw1');s.style.background=col;v.appendChild(s)}v.appendChild(document.createTextNode(b));r.appendChild(v);k.appendChild(r)}
 function enter(){obClose();FLOW=null;window.__plate=null;if(view!=='door'||!DOOR){go('room');return}
@@ -7462,7 +7512,7 @@ function setSheet(){if(isGuest()){needJoin();return}const s=sheet();head(s,'설�
  setRow(b,'내 케이스',ST.myc.length?ST.myc.map(c=>c.code).join(', '):'없음 · 등록하기',caseList);
  setRow(b,'방 카드 만들기','이미지로 저장',roomCard);
  setRow(b,'커플룸',ST.couple&&FRM[ST.couple.with]?josa(FRM[ST.couple.with].name,'과','와')+' 같이 쓰는 중':'만들기',coupleSheet);
- b.appendChild(el('div','pp-sec','누가 내 방에 들어올 수 있나'));const seg=el('div','pp-seg');[['all','누구나'],['friends','친구만'],['me','나만']].forEach(o=>seg.appendChild(el('button',S_.vis===o[0]?'on':'',o[1],()=>{S_.vis=o[0];save();setSheet();toast(o[0]==='me'?'문을 잠갔어 · QR을 찍어도 못 들어와':o[0]==='all'?'QR을 찍으면 누구나 들어올 수 있어':'친구만 들어올 수 있어')})));b.appendChild(seg);
+ b.appendChild(el('div','pp-sec','누가 내 방에 들어올 수 있나'));const seg=el('div','pp-seg');[['all','QR 찍은 사람'],['me','나만']].forEach(o=>seg.appendChild(el('button',(S_.vis==='me'?'me':'all')===o[0]?'on':'',o[1],()=>{S_.vis=o[0];save();setSheet();toast(o[0]==='me'?'문을 잠갔어 · QR을 찍어도 못 들어와':'QR을 찍으면 누구나 들어올 수 있어')})));b.appendChild(seg);
  b.appendChild(el('div','pp-sec','분실 모드'));
  setRow(b,'폰을 잃어버렸어',tg(S_.lost.on),()=>{S_.lost.on=!S_.lost.on;save();setSheet();toast(S_.lost.on?'분실 모드 켰어 · QR을 찍으면 방 대신 안내가 떠':'분실 모드 껐어')});
  if(S_.lost.on){setRow(b,'주운 사람에게 남길 말',S_.lost.msg||'적기',lostSheet);setRow(b,'주운 사람이 보는 화면','미리 보기',lostPreview)}
@@ -7499,8 +7549,8 @@ function delSheet(){const s=sheet();head(s,'계정 삭제','되돌릴 수 없어
  b.appendChild(el('button','pp-btn','계정 삭제',()=>{if(strip(i.value).trim()!==nick()){er.textContent='닉네임이 달라.';return}/* SERVER: 서버 데이터도 같이 지우고, 케이스는 owner 를 비운다. */wipe()}));b.appendChild(el('button','pp-btn l','취소',setSheet))}
 function wipeSheet(msg){const s=sheet();head(s,'처음부터 시작');const b=el('div','pp-scroll');s.appendChild(b);b.appendChild(el('p','pp-p',msg));b.appendChild(el('button','pp-btn','지우고 처음부터',wipe));b.appendChild(el('button','pp-btn l','취소',closeSheet))}
 function wipe(){/* 화면에 남아 있던 것(쓰던 편지, 대화, 예약된 코인)까지 없애려고 페이지를 새로 불러온다 */save=function(){};try{localStorage.removeItem(KEY)}catch(e){}try{location.replace(location.pathname)}catch(e){location.reload()}}
-const DOCS={tos:['이용약관 (초안)','※ 초안이에요. 출시 전에 법률 검토를 받아 바꿔요.\n\n1. PeaPod 는 폰케이스의 QR 로 열리는 개인 방 서비스예요.\n2. 만 14세 이상만 가입할 수 있어요.\n3. 케이스 하나의 주인은 한 명이에요. 등록 코드를 다른 사람에게 알려주면 안 돼요.\n4. 다른 사람을 괴롭히거나 불쾌하게 하는 말, 불법 정보를 올리면 이용이 제한될 수 있어요.\n5. 방에서 나눈 대화는 저장하지 않아요. 신고할 때만, 화면에 남아 있던 마지막 몇 줄이 운영팀에 전달돼요.\n6. 코인과 아이템은 현금으로 바꿀 수 없어요.\n7. 계정은 설정에서 언제든 삭제할 수 있고, 삭제하면 되돌릴 수 없어요.'],
- pri:['개인정보 수집·이용 (초안)','※ 초안이에요. 출시 전에 법률 검토를 받아 바꿔요.\n\n수집하는 것\n- 로그인 정보 (카카오·Apple·이메일 중 고른 것의 계정 식별값)\n- 닉네임, 방과 아바타 꾸민 내용, 케이스 등록 기록\n- 편지, 오늘의 질문 답\n\n수집하지 않는 것\n- 실명, 전화번호, 주소, 위치\n- 방에서 나눈 대화 (저장하지 않음)\n\n쓰는 곳\n- 방을 보여주고, 친구와 연결하고, 분실 신고를 전달하는 데만 써요.\n\n보관 기간\n- 계정을 삭제하면 바로 지워요. 신고 기록만 법에서 정한 기간 동안 따로 보관해요.\n\n동의를 거부할 수 있지만, 그러면 방을 만들 수 없어요.']};
+const DOCS={tos:['이용약관 요약','전체 약관은 peapod.kr/terms 에 있어요.\n\n1. PeaPod 는 폰케이스의 QR 로 열리는 개인 방 서비스예요.\n2. 만 14세 이상만 가입할 수 있어요.\n3. 케이스 하나의 주인은 한 명이에요. 등록 코드를 다른 사람에게 알려주면 안 돼요.\n4. 다른 사람을 괴롭히거나 불쾌하게 하는 내용, 불법 정보를 올리면 이용이 제한될 수 있어요.\n5. 코인과 아이템은 현금으로 바꿀 수 없어요.\n6. 계정은 설정에서 언제든 삭제할 수 있고, 삭제하면 되돌릴 수 없어요.'],
+ pri:['개인정보 수집·이용','전체 내용은 peapod.kr/privacy 에 있어요.\n\n수집하는 것\n- 이메일, 비밀번호 (되돌릴 수 없게 바꿔서 저장)\n- 닉네임, 방과 아바타 꾸민 내용, 오늘의 질문 답\n- 케이스 등록 기록, QR 이 찍힌 시각과 브라우저 종류\n\n수집하지 않는 것\n- 실명, 전화번호, 주소, 위치 (케이스를 주문하거나 받을 때만 따로 여쭤봐요)\n\n쓰는 곳\n- 방을 보여주고, 방문 수를 세고, 분실 메시지를 전달하는 데 써요.\n- 공개 범위가 \'나만\'이 아니면 QR 을 찍은 사람에게 닉네임, 아바타, 상태, 방이 보여요.\n\n보관 기간\n- 계정을 삭제하면 바로 지워요. 방문 기록은 1년 뒤에 지워요.\n\n동의를 거부할 수 있지만, 그러면 방을 만들 수 없어요.']};
 function docSheet(k,back){const d=DOCS[k==='pri'?'pri':'tos'],s=sheet();head(s,d[0]);const b=el('div','pp-scroll');s.appendChild(b);b.appendChild(el('div','pp-doc',d[1]));b.appendChild(el('button','pp-btn l','닫기',back||closeSheet))}
 
 /* ---------- 15. 방 카드 (내 방을 이미지 한 장으로) ----------

@@ -45,6 +45,9 @@ export default async function QrPage({ params }: { params: Promise<{ id: string 
   // 방 앱이 서버(/api/pp/boot)에 물어서 새 케이스 / 주인 있는 방 / 잠긴 방 / 분실 신고를 가른다.
   const host = ((await headers()).get('host') ?? '').toLowerCase()
   if (PP_HOSTS.has(host) || PEAPOD_TEST_IDS.has(id)) redirect(`/room?c=${id}`)
+  // 등록권 방식 케이스는 PeaPod 뿐이라 어느 주소로 찍혀도 방 앱으로 보낸다
+  const { data: mode } = await createAdminClient().from('qr_codes').select('claim_mode').eq('id', id).maybeSingle()
+  if (mode?.claim_mode === 'ticket') redirect(`/room?c=${id}`)
 
   const [res, session, owner, req] = await Promise.all([loadPublic(id), getSession(), qrOwner(id), requestInfo()])
   const isOwner = !!session.user && owner?.owner_id === session.user.id

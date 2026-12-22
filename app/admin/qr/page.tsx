@@ -31,11 +31,11 @@ export default async function AdminQr({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHead title="QR 발급 · 관리" desc="케이스에 넣을 QR과 6자리 활성화 코드를 만들고, 만든 QR의 상태를 확인해요." />
+      <PageHead title="QR 발급 · 관리" desc="만든 QR의 상태를 확인해요. 파는 케이스의 QR과 카드는 재고 · 등록권에서 만들어요." />
 
       <div className="adm-stack">
         <section className="adm-card">
-          <h2 className="adm-card-h no-print">새로 발급하기</h2>
+          <h2 className="adm-card-h no-print">카드와 짝이 있는 QR 만들기 (예전 방식)</h2>
           <ol className="adm-steps no-print">
             <li>
               <b>발급</b>라인과 개수를 고르고 버튼
@@ -55,8 +55,8 @@ export default async function AdminQr({ searchParams }: { searchParams: Promise<
 
         <section className="adm-card no-print">
           <details className="adm-details">
-            <summary>고객이 코드 카드를 잃어버렸을 때 (코드 재발급)</summary>
-            <p className="adm-hint">아직 등록 전인 케이스만 가능해요. 새 코드를 만들면 이전 코드는 바로 못 쓰게 돼요.</p>
+            <summary>고객이 코드 카드를 잃어버렸을 때 (예전 방식 케이스)</summary>
+            <p className="adm-hint">지금 파는 케이스는 재고 · 등록권에서 카드 1장을 새로 만들어 보내면 돼요. 여기서는 카드와 짝이 있는 예전 케이스 중 아직 등록 전인 것만 가능해요. 새 코드를 만들면 이전 코드는 바로 못 쓰게 돼요.</p>
             <Reissue />
           </details>
         </section>

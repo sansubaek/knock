@@ -4,6 +4,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { getTemplate } from '@/lib/content'
 import { codeMatches, hmacCode } from '@/lib/crypto'
 import { PEAPOD_TEST_IDS, peapodCodeMatches } from '@/lib/peapod-test'
+import { unitsOf } from '@/lib/shop-catalog'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 /**
@@ -37,8 +38,28 @@ export function ppId(raw: unknown) {
   return PP_ID_RE.test(s) ? s : null
 }
 
-export function ppTheme(id: string): string | null {
-  return TEST_THEME[id] ?? null
+// 파는 케이스는 디자인 하나에 방 테마 하나. 테마 그림은 public/pp/room.html 의 THM 에 있다
+const DESIGN_THEME: Record<string, string> = { 'P2-01': 'wave', 'P2-02': 'cherry', 'P2-03': 'chalk', 'P2-04': 'todo', 'P2-05': 'satin', 'P2-06': 'news' }
+
+/** 케이스 번호 -> 방 테마. 주문표를 읽지 못해도 방은 열려야 하므로 오류는 테마 없음으로 넘긴다. */
+export async function themesOf(db: Db, ids: string[]): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>(ids.map((id) => [id, TEST_THEME[id] ?? null]))
+  const rest = ids.filter((id) => !TEST_THEME[id])
+  if (!rest.length) return out
+  // 새로 만드는 케이스는 QR 줄에 디자인이 적혀 있다 (재고도 마찬가지). 007 을 실행하기 전이면 아래 주문표 쪽으로 넘어간다
+  const { data: own } = await db.from('qr_codes').select('id, design').in('id', rest).not('design', 'is', null)
+  for (const r of own ?? []) out.set(r.id, DESIGN_THEME[r.design] ?? null)
+  const left = rest.filter((id) => !own?.some((r) => r.id === id))
+  if (!left.length) return out
+  const { data: q, error } = await db.from('qr_codes').select('id, shop_order_id, shop_unit').in('id', left).not('shop_order_id', 'is', null)
+  if (error || !q?.length) return out
+  const { data: os } = await db.from('shop_orders').select('id, items').in('id', [...new Set(q.map((r) => r.shop_order_id as string))])
+  const items = new Map((os ?? []).map((o) => [o.id as string, unitsOf(o.items)]))
+  for (const r of q) {
+    const u = items.get(r.shop_order_id)?.find((x) => x.no === r.shop_unit)
+    if (u) out.set(r.id, DESIGN_THEME[u.design] ?? null)
+  }
+  return out
 }
 
 export function nickErr(n: string) {
@@ -55,13 +76,17 @@ export type CaseRow = {
   page_id: string | null
   code_hmac: string
   code_used_at: string | null
+  /** pair: 이 케이스와 짝인 6자리 숫자. ticket: 아무 카드에나 적힌 6자리 등록권 */
+  claim_mode?: 'pair' | 'ticket'
 }
 
 const CASE_COLS = 'id, status, owner_id, page_id, code_hmac, code_used_at'
 
 /** 케이스 한 줄. 2차 테스트 케이스는 처음 찍힐 때 줄을 만든다. */
 export async function caseRow(db: Db, id: string): Promise<CaseRow | null> {
-  const { data } = await db.from('qr_codes').select(CASE_COLS).eq('id', id).maybeSingle()
+  let { data, error } = await db.from('qr_codes').select(`${CASE_COLS}, claim_mode`).eq('id', id).maybeSingle()
+  // 007 을 실행하기 전이면 claim_mode 칸이 없다. 이미 나간 케이스가 멈추지 않게 예전 칸만 다시 읽는다
+  if (error) ({ data } = (await db.from('qr_codes').select(CASE_COLS).eq('id', id).maybeSingle()) as { data: typeof data })
   if (data) return data as CaseRow
   if (!PEAPOD_TEST_IDS.has(id)) return null
   // 테스트 케이스의 코드 확인은 lib/peapod-test 목록으로 한다. code_hmac 에는 아무도 모르는 값을 넣어 둔다.

@@ -1,20 +1,18 @@
 import type { Metadata } from 'next'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { Markdown } from '@/lib/markdown'
+import { legalDoc } from '@/lib/legal'
 
-export const metadata: Metadata = { title: '이용약관 · knock' }
+export const metadata: Metadata = { title: { absolute: '이용약관 · PeaPod' } }
 export const dynamic = 'force-static'
 
 export default function Page() {
-  const source = readFileSync(path.join(process.cwd(), 'content', 'terms.md'), 'utf8')
   return (
     <div className="plain">
       <div className="plain-col doc">
         <a className="auth-logo" href="/">
-          knock
+          PeaPod
         </a>
-        <Markdown source={source} />
+        <Markdown source={legalDoc('terms')} />
       </div>
     </div>
   )
