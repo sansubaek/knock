@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test'
+
+test.beforeEach(async ({ context, baseURL }) => {
+  // Don't load external resources or allow a browser test to send a real form.
+  await context.route('**/*', route => {
+    const request = route.request()
+    const url = new URL(request.url())
+    if (url.origin !== baseURL || request.method() !== 'GET' || url.pathname.startsWith('/api/')) {
+      return route.abort()
+    }
+    return route.continue()
+  })
+})
+
+test.afterEach(async ({ page }) => {
+  expect((await page.pageErrors()).map(error => error.message)).toEqual([])
+})
+
+test('예시 페이지에서 테마를 바꿔도 프로필이 유지된다', async ({ page }) => {
+  await page.goto('/demo/bang')
+  const links = page.getByRole('navigation').getByRole('link')
+  const theme = page.locator('.kp-bang')
+  const before = await theme.evaluate(node => getComputedStyle(node).getPropertyValue('--bg'))
+  expect(before).toBeTruthy()
+  const next = links.nth(1)
+  const destination = await next.getAttribute('href')
+  expect(destination).toMatch(/^\/demo\/bang\?t=.+/)
+  await next.click()
+  await expect(page).toHaveURL(destination!)
+  await expect(next).toHaveAttribute('aria-current', 'page')
+  await expect.poll(() => theme.evaluate(node => getComputedStyle(node).getPropertyValue('--bg'))).not.toBe(before)
+  await expect(page.getByRole('main')).toContainText('지우')
+})
+
+test('없는 예시 유형은 열리지 않는다', async ({ page }) => {
+  expect((await page.goto('/demo/invalid'))?.status()).toBe(404)
+})
+
+const code = 'ABC234'
+async function openRoom(page: Page, state: 'new' | 'lost' | 'locked', failOnce = false) {
+  let calls = 0
+  await page.route('**/api/pp/boot?c=' + code, route => {
+    if (failOnce && calls++ === 0) return route.fulfill({ status: 503, json: { ok: false } })
+    return route.fulfill({ json: { ok: true, me: null, case: { code, state, msg: '안내 데스크에 맡겨 주세요.' } } })
+  })
+  await page.goto('/room?c=' + code)
+  await expect(page.locator('#load')).toHaveCount(0)
+}
+
+type Saved = { me: object; room: { wall?: number; items: { k: string; x: number; z: number }[] } }
+// 서버처럼 마지막으로 받은 방을 기억했다가 다시 열 때 돌려준다.
+async function mockServer(page: Page, { signedIn = true, failSaves = 0 } = {}) {
+  const server = {
+    signedIn,
+    failSaves,
+    logins: [] as unknown[],
+    saved: { me: { nick: '가람', at: 1 }, room: { items: [{ k: 'desk', x: 0, z: -2 }] } } as Saved,
+  }
+  await page.route('**/api/pp/*', route => {
+    const op = new URL(route.request().url()).pathname.split('/').pop()
+    if (op === 'boot') {
+      const me = { nick: '가람', cases: [{ code, theme: null, at: 1 }], state: server.saved }
+      return route.fulfill({ json: { ok: true, me: server.signedIn ? me : null, case: null } })
+    }
+    const body = route.request().postDataJSON()
+    if (op === 'auth') {
+      server.logins.push(body)
+      server.signedIn = true
+    } else if (op === 'state') {
+      if (server.failSaves-- > 0) return route.fulfill({ status: 503, json: { ok: false } })
+      server.saved = body.state
+    } else {
+      return route.abort()
+    }
+    return route.fulfill({ json: { ok: true } })
+  })
+  return server
+}
+const furniture = (saved: Saved) => saved.room.items.map(item => item.k)
+const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+
+test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('새 케이스는 필수 항목에 동의한 뒤에만 가입 화면으로 넘어간다', async ({ page }) => {
+    await openRoom(page, 'new')
+    await page.getByRole('button', { name: '시작하기', exact: true }).click()
+    const next = page.getByRole('button', { name: '다음', exact: true })
+    await expect(next).toBeDisabled()
+    const required = [/만 14세 이상/, /이용약관/, /개인정보 수집/].map(name => page.getByRole('button', { name }))
+    for (const item of required) await item.click()
+    for (const item of required) {
+      await item.click()
+      await expect(next).toBeDisabled({ timeout: 2000 })
+      await item.click()
+    }
+    await next.click()
+    await expect(page.getByPlaceholder('이메일', { exact: true })).toBeVisible()
+  })
+
+  test('연결 실패 후 다시 시도하면 분실 안내에서 메시지 입력창을 열 수 있다', async ({ page }) => {
+    await openRoom(page, 'lost', true)
+    await page.getByRole('button', { name: '다시 시도' }).click()
+    await expect(page.getByText('안내 데스크에 맡겨 주세요.')).toBeVisible()
+    await page.getByRole('button', { name: '주인에게 알리기' }).click()
+    await expect(page.getByRole('textbox')).toBeVisible()
+  })
+
+  test('잠긴 방에서는 방문 대신 잠금 안내를 보여 준다', async ({ page }) => {
+    await openRoom(page, 'locked')
+    await expect(page.getByText(/방을 닫아뒀어요/)).toBeVisible()
+    await expect(page.getByRole('button', { name: '주인에게 알리기' })).toHaveCount(0)
+  })
+
+  test('이메일로 로그인하면 내 방이 열린다', async ({ page }) => {
+    const server = await mockServer(page, { signedIn: false })
+    await page.goto('/room')
+    await press(page, '이미 계정이 있어요')
+    await page.getByPlaceholder('이메일', { exact: true }).fill('garam@example.com')
+    await page.getByPlaceholder('비밀번호', { exact: true }).fill('test-password')
+    await press(page, '로그인')
+    await expect(page.getByRole('button', { name: /가람네 방/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: '꾸미기', exact: true })).toBeVisible()
+    expect(server.logins).toEqual([{ mode: 'login', email: 'garam@example.com', password: 'test-password' }])
+  })
+
+  test('놓은 가구가 저장되고 다른 기기에서 열어 고쳐도 사라지지 않는다', async ({ page }) => {
+    const server = await mockServer(page)
+    await page.goto('/room')
+    await press(page, '꾸미기')
+    await press(page, '벤치')
+    await press(page, '완료')
+    await expect.poll(() => furniture(server.saved)).toEqual(['desk', 'benchCushion'])
+
+    // 브라우저 보관본을 지워 서버에 저장된 방만으로 다시 연다.
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await press(page, '꾸미기')
+    await press(page, '벽지·바닥')
+    await page.locator('#ssbox .grid').first().getByRole('button').nth(1).click()
+    await expect.poll(() => server.saved.room.wall).toBe(1)
+    expect(furniture(server.saved)).toEqual(['desk', 'benchCushion'])
+  })
+
+  test('저장이 실패하면 다시 시도해 꾸민 내용을 올린다', async ({ page }) => {
+    const server = await mockServer(page, { failSaves: 1 })
+    await page.goto('/room')
+    await press(page, '꾸미기')
+    await press(page, '벤치')
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
+  })
+})

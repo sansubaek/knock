@@ -1,0 +1,119 @@
+name: Knock CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: knock-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: knock-verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: 기능 확인 안내와 변경 범위
+        id: review
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/review.mjs
+      - name: 고정된 의존성 설치
+        id: install
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 타입 검사
+        id: types
+        run: npm run typecheck
+      - name: 입력 처리와 PR 규칙 검사
+        id: unit
+        run: npm test
+      - name: 배포용 빌드
+        id: build
+        run: npm run build
+      - name: Chromium과 한글 글꼴 준비
+        id: browser
+        run: |
+          ./node_modules/.bin/playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+      - name: 예시 페이지와 모바일 방 확인
+        id: screens
+        run: npm run test:e2e
+      - name: 시험 화면 보관
+        id: images
+        if: ${{ !cancelled() && (steps.screens.outcome == 'success' || steps.screens.outcome == 'failure') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: knock-screens-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/**/*.png
+          retention-days: 5
+          if-no-files-found: error
+
+      - name: 팀 확인용 한국어 요약
+        if: always()
+        env:
+          TICKET: ${{ steps.review.outputs.ticket }}
+          RESULT: ${{ job.status }}
+          TECHNICAL: ${{ steps.review.outputs.technical }}
+          SCREEN_URL: ${{ steps.images.outputs.artifact-url }}
+        shell: bash
+        run: |
+          row() {
+            case "$2" in
+              success) label="통과" ;;
+              failure) label="실패" ;;
+              cancelled) label="취소" ;;
+              *) label="미실행" ;;
+            esac
+            printf '| %s | %s |\n' "$1" "$label"
+          }
+          {
+            if [[ "$RESULT" == success ]]; then
+              echo '## 기능을 확인할 차례입니다'
+              echo 'PR 첫 네 항목을 따라 해 보고 시험 버전과 함께 확인됨 또는 아직 안 됨을 남겨 주세요.'
+            else
+              echo '## 기능 확인을 보류해 주세요'
+              echo '작성자가 실패하거나 실행되지 않은 항목을 확인합니다.'
+            fi
+            echo
+            if [[ -n "$TICKET" ]]; then
+              printf '관련 이슈 · %s\n\n' "$TICKET"
+            fi
+            case "$TECHNICAL" in
+              true) echo '**개발자 추가 확인** · 계정, 데이터, 권한 또는 검사 설정에 영향이 있는지 확인하세요.' ;;
+              false) echo '일반 변경으로 분류했습니다. 실제 영향이 크면 별도 기술 검토를 요청하세요.' ;;
+              *) echo '변경 범위를 확인하지 못했습니다.' ;;
+            esac
+            echo
+            echo '| 확인한 항목 | 결과 |'
+            echo '|---|---|'
+            row 'PR 기능 안내와 관련 코드' '${{ steps.review.outcome }}'
+            row '설치' '${{ steps.install.outcome }}'
+            row '코드 타입' '${{ steps.types.outcome }}'
+            row '입력 처리와 PR 규칙' '${{ steps.unit.outcome }}'
+            row '배포용 빌드' '${{ steps.build.outcome }}'
+            row '브라우저 준비' '${{ steps.browser.outcome }}'
+            row '예시 화면과 정식 방 진입·로그인·꾸미기·저장' '${{ steps.screens.outcome }}'
+            row '시험 화면 보관' '${{ steps.images.outcome }}'
+            echo
+            if [[ -n "$SCREEN_URL" ]]; then
+              printf '[시험 화면 다운로드](%s) · 5일 보관\n\n' "$SCREEN_URL"
+            fi
+            echo '방은 모의 응답으로 확인합니다. 실제 로그인, DB 저장, 외부 홈페이지와 이번 변경의 전체 동작은 별도 확인이 필요합니다.'
+          } >> "$GITHUB_STEP_SUMMARY"
