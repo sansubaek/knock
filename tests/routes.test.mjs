@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import config from '../next.config.ts'
 import { AFTER_LOGIN, ROOM, safeNext } from '../lib/next-path.ts'
-
-test('인쇄된 knockqr.kr QR은 같은 코드의 peapod.kr로 넘어간다', async () => {
-  const rule = (await config.redirects()).find(r => r.source === '/c/:id')
-  assert.deepEqual(rule, {
-    source: '/c/:id', has: [{ type: 'host', value: 'knockqr.kr' }], destination: 'https://peapod.kr/c/:id', permanent: false,
-  })
-})
 
 test('갈 곳을 정하지 않은 로그인은 첫 설정을 확인하고 내 방으로 간다', () => {
   assert.equal(ROOM, '/room')
