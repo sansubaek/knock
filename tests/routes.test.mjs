@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { AFTER_LOGIN, ROOM, safeNext } from '../lib/next-path.ts'
+import { startsInRoom } from '../lib/pp-hosts.ts'
 
 test('갈 곳을 정하지 않은 로그인은 첫 설정을 확인하고 내 방으로 간다', () => {
   assert.equal(ROOM, '/room')
@@ -19,4 +20,14 @@ test('회원과 문의 화면에는 knock 이름이 보이지 않는다', () => 
     'app/account/password/page.tsx', 'app/account/password/PasswordForm.tsx', 'app/auth/recovery/page.tsx', 'app/support/page.tsx']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /knock/i, file)
   }
+})
+
+test('PeaPod 첫 화면은 로그인한 사람에게만 내 방으로 바뀐다', () => {
+  for (const host of ['peapod.kr', 'WWW.peapod.kr']) {
+    assert.equal(startsInRoom(host, '/', true), true, host)
+    assert.equal(startsInRoom(host, '/', false), false, host)
+  }
+  // 소개 페이지, 케이스 구경, QR은 로그인해도 그대로 열린다.
+  for (const path of ['/index.html', '/cases', '/room.html', '/c/ABC234']) assert.equal(startsInRoom('peapod.kr', path, true), false, path)
+  for (const host of ['knockqr.kr', 'peapod.kr.evil.example', null]) assert.equal(startsInRoom(host, '/', true), false, String(host))
 })

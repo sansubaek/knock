@@ -1,7 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { ROOM } from '@/lib/next-path'
+import { startsInRoom } from '@/lib/pp-hosts'
 
-// 로그인 세션을 요청마다 갱신한다 (Supabase 권장 방식)
+// 로그인 세션을 요청마다 갱신한다 (Supabase 권장 방식). 로그인한 사람의 첫 화면도 여기서 내 방으로 바꾼다
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request })
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -20,8 +22,12 @@ export async function proxy(request: NextRequest) {
       },
     },
   })
-  await supabase.auth.getUser()
-  return response
+  const { data } = await supabase.auth.getUser()
+  if (!startsInRoom(request.headers.get('host'), request.nextUrl.pathname, !!data.user)) return response
+  const toRoom = NextResponse.redirect(new URL(ROOM, request.url))
+  // 방금 갱신한 로그인 쿠키를 옮기지 않으면 방에서 로그아웃된 것처럼 보인다
+  response.cookies.getAll().forEach((cookie) => toRoom.cookies.set(cookie))
+  return toRoom
 }
 
 export const config = {

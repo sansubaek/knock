@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { PP_HOSTS } from './lib/pp-hosts'
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -7,7 +8,6 @@ const securityHeaders = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
 ]
 
-const PP_HOSTS = ['peapod.kr', 'www.peapod.kr', 'knock-snowy.vercel.app']
 const PP_HOME = 'https://knock-demo-lac.vercel.app'
 
 const nextConfig: NextConfig = {

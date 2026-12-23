@@ -375,6 +375,7 @@ function setSheet(){if(isGuest()){needJoin();return}const s=sheet();head(s,'설�
  b.appendChild(el('div','pp-sec','안전'));
  setRow(b,'차단한 친구',S_.blocked.length?S_.blocked.length+'명':'없음',blockSheet);
  setRow(b,'이용약관','보기',()=>docSheet('tos',setSheet));setRow(b,'개인정보 처리방침','보기',()=>docSheet('pri',setSheet));
+ setRow(b,'PeaPod 소개 페이지','보기',()=>{location.href='/index.html'});/* 로그인한 사람은 / 로 가면 다시 내 방이 열린다 */
  b.appendChild(el('div','pp-sec','계정'));
  setRow(b,'로그아웃',null,()=>{const s2=sheet();head(s2,'로그아웃할까요?');const b2=el('div','pp-scroll');s2.appendChild(b2);b2.appendChild(el('p','pp-p','다시 들어오려면 가입한 이메일과 비밀번호가 필요해요. 방은 서버에 그대로 남아 있어요.'));b2.appendChild(el('button','pp-btn','로그아웃',()=>{ST.out=1;save();closeSheet();if(window.__ppDemo)route({})}));b2.appendChild(el('button','pp-btn l','취소',setSheet))});
  setRow(b,'계정 삭제',null,delSheet,'d');
