@@ -1584,7 +1584,7 @@ let _dl=performance.now();function frame(t){const _n=performance.now(),_d=Math.m
  READY=loadModels(p=>{$('#bar').style.width=(p*100).toFixed(0)+'%'})
   // account.js가 save·go·boot 같은 함수를 바꾼 뒤에 이어 간다. 먼저 돌면 바뀌기 전 함수를 쓴다
   .then(()=>document.readyState==='loading'&&new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}))).then(()=>{Object.keys(MD).forEach(k=>{SZ[k]=inst(k).userData.sz});mkFriends();giveFriendPets();applyTheme(FRM.minji.room,'doodle');applyTheme(FRM.harin.room,'door');FRM.minji.room.deco.push(D('mycase','L',.6,1.85,THK.indexOf('doodle')));FRM.harin.room.deco.push(D('mycase','L',.6,1.85,THK.indexOf('door')));friendGardens();Object.keys(FRM).forEach(k=>{try{growRoom(FRM[k].room)}catch(e){}});ST=loadState()});
- await READY;if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));try{PP.boot()}catch(e){console.error(e);go('room')}
+ await READY;if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));if(typeof PP==='undefined')return;/* account.js를 못 받았다. 안내는 room.html이 띄운다 */try{PP.boot()}catch(e){console.error(e);go('room')}
  const ld=$('#load');ld.style.opacity=0;setTimeout(()=>ld.remove(),450);
  let last=performance.now();(function loop(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;const t=now/1000,k=1-Math.exp(-dt*7);
   ['tx','ty','tz','hw','hh','sh'].forEach(p=>{vw[p]+=(vt[p]-vw[p])*k});vw.sb=vt.sb;applyCam();AVS.forEach(a=>a.tick(t,dt));frame(t);R.render(S,cam);updLabels();perfTick(now);requestAnimationFrame(loop)})(last);

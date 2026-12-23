@@ -24,6 +24,8 @@
 /* 3D 를 못 그리는 창(일부 앱 미리보기 창 등)에서는 "불러오는 중"에 멈추지 않고 안내를 보여준다 */
 (function(){function fail(){const l=document.getElementById('load');if(!l||l.dataset.fail)return;l.dataset.fail=1;l.innerHTML='<div id="nogl">이 창에서는 3D가 안 떠요<small>브라우저 탭이나 폰에서 열어주세요</small></div>'}
  try{const c=document.createElement('canvas');if(!(c.getContext('webgl2')||c.getContext('webgl')))fail()}catch(e){fail()}
+ /* 파일을 하나라도 못 받으면 방을 열지 않는다: 로그인·저장 없이 열리면 꾸민 내용이 사라진다 */
+ addEventListener('error',e=>{const t=e.target,l=document.getElementById('load');if(!t||!/^(SCRIPT|LINK)$/.test(t.tagName||'')||!l||l.dataset.fail)return;l.dataset.fail=1;l.innerHTML='<div id="nogl">방을 다 불러오지 못했어요<small>인터넷 연결을 확인해 주세요. 만들어 둔 방은 그대로 있어요</small><button class="pp-btn" onclick="location.reload()">다시 시도</button></div>'},true);
  addEventListener('error',fail);addEventListener('unhandledrejection',fail);
  setTimeout(()=>{if(document.getElementById('load'))fail()},15000)})();
 </script>

@@ -141,6 +141,19 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     ])
   })
 
+  test('로그인·저장 파일을 못 받으면 방을 열지 않고 다시 시도하게 한다', async ({ page }) => {
+    await mockServer(page)
+    await page.route('**/pp/account.js', route => route.abort())
+    await page.goto('/room')
+    const retry = page.getByRole('button', { name: '다시 시도', exact: true })
+    await expect(retry).toBeVisible()
+    await page.waitForTimeout(3000)
+    await expect(page.getByRole('button', { name: '꾸미기', exact: true })).toHaveCount(0)
+    await page.unroute('**/pp/account.js')
+    await retry.click()
+    await expect(page.getByRole('button', { name: /가람네 방/ })).toBeVisible()
+  })
+
   test('놓은 가구가 저장되고 다른 기기에서 열어 고쳐도 사라지지 않는다', async ({ page }) => {
     const server = await mockServer(page)
     await page.goto('/room')
