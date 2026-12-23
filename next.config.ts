@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
       fallback: [],
     }
   },
+  async redirects() {
+    // 예전 케이스에 인쇄된 QR 주소. 인쇄물은 바꿀 수 없으므로 이 연결을 지우지 않는다
+    return [{ source: '/c/:id', has: [{ type: 'host', value: 'knockqr.kr' }], destination: 'https://peapod.kr/c/:id', permanent: false }]
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
