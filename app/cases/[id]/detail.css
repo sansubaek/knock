@@ -1,0 +1,31 @@
+.case{display:flex;flex-direction:column;gap:72px}
+.case-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.case-photo{background:#E9E4EF;border-radius:24px;padding:40px 24px;text-align:center}
+.case-photo .case-img{margin:0 auto;height:min(70vh,640px);filter:drop-shadow(0 14px 18px rgba(42,36,51,.22))}
+.case-head{display:flex;flex-direction:column;gap:14px;max-width:440px}
+.case-line{font-size:19px;font-weight:600}
+.case section{max-width:680px;width:100%;margin:0 auto}
+.case h2{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.25;margin:0 0 16px}
+.case h3{font-size:16px;font-weight:700;margin:22px 0 6px}
+.case section ul,.case section ol{margin:0;padding-left:1.2em;display:grid;gap:8px}
+.case section ol li::marker{font-weight:700}
+.case-room{display:block;width:100%;height:auto;border-radius:20px;margin-bottom:16px;background:#EAE9ED}
+.case-price{margin:6px 0 0}
+.case-price div{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:11px 0;border-bottom:1px solid rgba(42,36,51,.12)}
+.case-price dt{font-weight:700}
+.case-price dt span{display:block;font-weight:400;font-size:14px;color:#4f4759}
+.case-price dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.shop a.case-buy{display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;margin-top:8px}
+.case-soon{background:#E4DFEA;border-radius:14px;padding:14px 16px;font-weight:600}
+.case details{border-bottom:1px solid rgba(42,36,51,.14)}
+.case summary{cursor:pointer;font-weight:700;padding:15px 0}
+.case summary:focus-visible{outline:3px solid #6E5A9E;outline-offset:2px}
+.case details p{padding:0 0 18px;color:#3e3648}
+.case-notice{margin:0;font-size:15px}
+.case-notice div{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid rgba(42,36,51,.1)}
+.case-notice dt{color:#4f4759}
+.case-notice dd{margin:0}
+.case-more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.shop .case-more a{text-align:center;text-decoration:none;font-weight:600;font-size:14px;padding:12px 4px}
+.case-more .case-img{height:170px;margin:0 auto 8px}
+@media(max-width:820px){.case{gap:52px}.case-top{grid-template-columns:minmax(0,1fr);gap:24px}.case-photo{padding:26px 16px}.case-photo .case-img{height:min(40vh,380px)}.case-head{max-width:none}.case h2{font-size:21px}.case-more{grid-template-columns:repeat(3,minmax(0,1fr))}.case-more .case-img{height:140px}.case-notice div{grid-template-columns:104px 1fr}}

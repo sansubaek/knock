@@ -79,6 +79,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
                 <input type="hidden" name="order" value={o.id} />
                 <label className="adm-field">
                   <span>상태</span>
+                  <input type="hidden" name="was" value={o.status} />
                   <select className="adm-input" name="status" defaultValue={o.status}>
                     {Object.entries(ORDER_STATUS).map(([k, v]) => (
                       <option key={k} value={k}>

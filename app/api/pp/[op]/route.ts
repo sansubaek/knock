@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { PEAPOD_TEST_IDS } from '@/lib/peapod-test'
-import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, ppTheme, saveState } from '@/lib/pp'
+import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, saveState, themesOf } from '@/lib/pp'
 import { hit } from '@/lib/ratelimit'
 import { requestInfo } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { claimWithTicket, normTicket } from '@/lib/ticket'
 
 // PeaPod 방 앱(/room)이 쓰는 서버 창구. 한 파일에서 op 로 나눈다.
 //   GET  boot?c=ID  로그인 여부·내 방·찍힌 케이스 상태
@@ -50,6 +51,13 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     ])
     const mine = (mineRes.data ?? []) as { id: string; code_used_at: string | null }[]
     const ids = mine.map((m) => m.id)
+    const themes = await themesOf(db, ids)
+    // 베타 숫자: 케이스 주인이 방을 연 날을 하루 한 줄만 남긴다. 실패해도 방은 그대로 열린다.
+    if (ids.length) {
+      const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+      const { error } = await db.from('pp_visits').upsert({ user_id: user.id, day }, { onConflict: 'user_id,day', ignoreDuplicates: true })
+      if (error) console.error('pp visit', error.message)
+    }
     let scans = 0
     let knocks = 0
     let found: { t: string; c: string; at: number }[] = []
@@ -77,7 +85,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     }
     me = {
       nick: profile?.nickname ?? null,
-      cases: mine.map((m) => ({ code: m.id, theme: ppTheme(m.id), at: m.code_used_at ? Date.parse(m.code_used_at) : Date.now() })),
+      cases: mine.map((m) => ({ code: m.id, theme: themes.get(m.id) ?? null, at: m.code_used_at ? Date.parse(m.code_used_at) : Date.now() })),
       state: st.state,
       at: st.at,
       scans,
@@ -97,10 +105,10 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       let result: 'activate' | 'page' | 'locked' | 'lost' = 'page'
       const isOwner = !!user && row.owner_id === user.id
       if (!row.owner_id) {
-        cs = { code: id, state: 'new', theme: ppTheme(id) }
+        cs = { code: id, state: 'new', theme: (await themesOf(db, [id])).get(id) ?? null }
         result = 'activate'
       } else if (isOwner) {
-        cs = { code: id, state: 'mine', theme: ppTheme(id) }
+        cs = { code: id, state: 'mine', theme: (await themesOf(db, [id])).get(id) ?? null }
       } else {
         const [st, prof] = await Promise.all([
           loadState(db, row.owner_id),
@@ -241,14 +249,33 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   if (op === 'claim') {
     const id = ppId(body.c)
-    const code = String(body.code ?? '').replace(/\D/g, '')
+    const code = normTicket(body.code)
     if (!id) return NO('케이스 주소가 올바르지 않아요.')
-    if (code.length !== 6) return NO('숫자 6자리를 모두 입력해 주세요.')
+    if (!code) return NO('숫자 6자리를 모두 입력해 주세요.')
     const row = await caseRow(db, id)
     if (!row || row.status === 'retired') return NO('등록할 수 없는 케이스예요.', 404)
     if (row.owner_id) {
-      if (row.owner_id === user.id) return J({ ok: true, theme: ppTheme(id) })
+      if (row.owner_id === user.id) return J({ ok: true, theme: (await themesOf(db, [id])).get(id) ?? null })
       return NO('이미 다른 계정에 등록된 케이스예요.')
+    }
+    if (row.claim_mode === 'ticket') {
+      // 카드 한 장이 아무 케이스에나 맞으므로 케이스별이 아니라 사람과 인터넷 주소별로 센다
+      if (!(await hit(`ppt:${user.id}`, 5, 900))) return NO('여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.', 429, { wait: 900 })
+      if (!(await hit(`ppti:${rl}`, 60, 3600))) return NO('지금은 시도가 너무 많아요. 한 시간 뒤에 다시 해 주세요.', 429, { wait: 3600 })
+      const pageId = await ensurePage(db, user.id)
+      if (!pageId) return NO('방을 만들지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
+      const r = await claimWithTicket(db, id, user.id, pageId, code)
+      if (r === 'ok') {
+        // 맞게 넣은 것은 세지 않는다. 케이스를 여러 개 산 사람이 막히지 않게 틀린 횟수를 지운다
+        await db.from('rate_limits').delete().eq('key', `ppt:${user.id}`)
+        return J({ ok: true, theme: (await themesOf(db, [id])).get(id) ?? null })
+      }
+      if (r === 'bad_code') return NO('코드가 맞지 않아요. 카드의 숫자를 다시 확인해 주세요.')
+      if (r === 'used') return NO('이미 다른 케이스에 쓴 카드예요. 새 카드의 코드를 넣어 주세요.')
+      if (r === 'void') return NO('쓸 수 없는 카드예요. peapod.kr 문의하기로 알려 주세요.')
+      if (r === 'taken') return NO('이미 다른 계정에 등록된 케이스예요.')
+      if (r === 'no_case') return NO('등록할 수 없는 케이스예요.', 404)
+      return NO('등록하지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
     }
     if (!(await hit(`ppc:${id}:${user.id}`, 5, 900))) return NO('여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.', 429, { wait: 900 })
     if (!(await hit(`ppcq:${id}`, 60, 86400))) return NO('오늘은 이 케이스를 더 시도할 수 없어요. 내일 다시 해 주세요.', 429)
@@ -263,7 +290,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       .is('owner_id', null)
       .select('id')
     if (!claimed || claimed.length === 0) return NO('이미 등록된 케이스예요.')
-    return J({ ok: true, theme: ppTheme(id) })
+    return J({ ok: true, theme: (await themesOf(db, [id])).get(id) ?? null })
   }
 
   if (op === 'state') {
@@ -280,7 +307,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   if (op === 'delete') {
     if (!(await hit(`ppd:${rl}`, 5, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
-    // 등록한 케이스는 주인 없는 상태로 돌려서, 카드의 코드로 다시 등록할 수 있게 한다
+    // 등록한 케이스는 주인 없는 상태로 돌려서, 그 케이스에 쓴 카드로 다시 등록할 수 있게 한다
     const { data: owned } = await db.from('qr_codes').select('id').eq('owner_id', user.id)
     const ownedIds = (owned ?? []).map((r) => r.id as string)
     if (ownedIds.length) {

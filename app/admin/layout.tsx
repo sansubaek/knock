@@ -28,6 +28,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           items={[
             { href: '/admin', label: '홈' },
             { href: '/admin/orders', label: '신청 · 주문', count: newOrders ?? 0 },
+            { href: '/admin/shop', label: '케이스 주문' },
+            { href: '/admin/stock', label: '재고 · 등록권' },
             { href: '/admin/qr', label: 'QR 발급 · 관리' },
             { href: '/admin/inquiries', label: '문의', count: openInq ?? 0 },
             { href: '/admin/members', label: '회원' },
