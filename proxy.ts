@@ -27,6 +27,8 @@ export async function proxy(request: NextRequest) {
   const toRoom = NextResponse.redirect(new URL(ROOM, request.url))
   // 방금 갱신한 로그인 쿠키를 옮기지 않으면 방에서 로그아웃된 것처럼 보인다
   response.cookies.getAll().forEach((cookie) => toRoom.cookies.set(cookie))
+  // 사람마다 다른 응답이고 로그인 쿠키가 들어 있다. 중간 캐시에 남으면 안 된다
+  toRoom.headers.set('Cache-Control', 'private, no-store')
   return toRoom
 }
 

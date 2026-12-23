@@ -23,7 +23,7 @@ test('회원과 문의 화면에는 knock 이름이 보이지 않는다', () => 
 })
 
 test('PeaPod 첫 화면은 로그인한 사람에게만 내 방으로 바뀐다', () => {
-  for (const host of ['peapod.kr', 'WWW.peapod.kr']) {
+  for (const host of ['peapod.kr', 'WWW.peapod.kr', 'peapod.kr:443']) {
     assert.equal(startsInRoom(host, '/', true), true, host)
     assert.equal(startsInRoom(host, '/', false), false, host)
   }
