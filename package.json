@@ -24,12 +24,12 @@
     "@jspawn/ghostscript-wasm": "^0.0.2",
     "@playwright/test": "1.62.1",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "22.20.8",
+    "@types/node": "^22",
     "@types/qrcode": "^1.5.5",
-    "@types/react": "19.3.4",
+    "@types/react": "^19",
     "@types/react-dom": "^19",
     "jsqr": "^1.4.0",
     "pdfkit": "^0.20.2",
-    "typescript": "5.9.3"
+    "typescript": "~5.9.0"
   }
 }
