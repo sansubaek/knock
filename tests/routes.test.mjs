@@ -14,9 +14,9 @@ test('갈 곳을 정하지 않은 로그인은 첫 설정을 확인하고 내 �
   for (const next of ['/my', '/c/ABC234', '/room?c=ABC234']) assert.equal(safeNext(next), next)
 })
 
-test('로그인·가입 화면에는 knock 이름이 보이지 않는다', () => {
+test('회원과 문의 화면에는 knock 이름이 보이지 않는다', () => {
   for (const file of ['app/login/page.tsx', 'app/signup/page.tsx', 'app/onboarding/page.tsx', 'app/onboarding/actions.ts',
-    'app/account/password/page.tsx', 'app/account/password/PasswordForm.tsx', 'app/auth/recovery/page.tsx']) {
+    'app/account/password/page.tsx', 'app/account/password/PasswordForm.tsx', 'app/auth/recovery/page.tsx', 'app/support/page.tsx']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /knock/i, file)
   }
 })
