@@ -14,7 +14,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.117.2",
-    "next": "16.3.8",
+    "next": "16.5.3",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -24,12 +24,12 @@
     "@jspawn/ghostscript-wasm": "^0.0.2",
     "@playwright/test": "1.62.1",
     "@resvg/resvg-js": "^2.6.2",
-    "@types/node": "^22",
+    "@types/node": "22.20.8",
     "@types/qrcode": "^1.5.5",
-    "@types/react": "^19",
+    "@types/react": "19.3.4",
     "@types/react-dom": "^19",
     "jsqr": "^1.4.0",
     "pdfkit": "^0.20.2",
-    "typescript": "~5.9.0"
+    "typescript": "5.9.3"
   }
 }
