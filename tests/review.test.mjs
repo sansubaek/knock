@@ -22,7 +22,7 @@ test('실제 양식의 네 항목을 채우면 통과한다', () => {
 })
 
 test('주석, 빈 목록, 미정 표시나 다음 섹션으로 누락을 숨기지 않는다', () => {
-  for (const blank of ['<!-- 예시 -->', '1. ', '- [ ] ', '미정', '## 다른 질문\n통과']) {
+  for (const blank of ['<!-- 예시 -->', '***', '1. ', '- [ ] ', '미정', '## 다른 질문\n통과']) {
     assert.deepEqual(missingSections(filled.replace(example[2], blank)), [headings[2]])
   }
 })
@@ -49,6 +49,7 @@ test('방 화면은 계정이나 저장 코드가 바뀐 줄이 있을 때만 �
   assert.equal(needsTechnicalReview([...room, 'lib/pp.ts'], '', diff('+.fold{}')), true)
   // git이 @@ 뒤에 적는 함수 이름으로 저장 함수 안쪽의 변경도 찾는다.
   assert.equal(needsTechnicalReview(room, '', '@@ -9 +9 @@ function clean(s){const d=defState()\n+ r.items=[]'), true)
+  assert.equal(needsTechnicalReview(room, '', '@@ -9 +9 @@ function otp(e,up,p){\n+ if(t.length<4)return'), true)
   assert.equal(needsTechnicalReview(room, '', '@@ -9 +9 @@ function chrome(){\n+ r.items=[]'), false)
 })
 
@@ -63,8 +64,8 @@ test('main에는 같은 저장소의 develop에서 온 PR만 합칠 수 있다',
   }
 })
 
-const dbLabels = ['DB 실행 순서', '개발 DB 결과', '운영 DB 실행 여부']
-const dbNotes = '- DB 실행 순서: 004 → 005\n- 개발 DB 결과: 두 번 실행해도 같음\n- 운영 DB 실행 여부: 아직 안 함'
+const dbLabels = ['별도 AI 리뷰 결과', 'DB 실행 순서', '개발 DB 결과', '운영 DB 실행 여부']
+const dbNotes = '- 별도 AI 리뷰 결과: 지적 없음\n- DB 실행 순서: 004 → 005\n- 개발 DB 결과: 두 번 실행해도 같음\n- 운영 DB 실행 여부: 아직 안 함'
 
 test('SQL이 바뀐 PR만 DB 항목 세 줄을 요구한다', () => {
   for (const label of dbLabels) assert.ok(template.includes('- ' + label + ':'), label)
@@ -72,8 +73,8 @@ test('SQL이 바뀐 PR만 DB 항목 세 줄을 요구한다', () => {
   assert.deepEqual(missingDbNotes(null, ['db/002_보강.sql']), dbLabels)
   assert.deepEqual(missingDbNotes(template, ['db/knock-DB-가이드.md', 'app/page.tsx']), [])
   assert.deepEqual(missingDbNotes(dbNotes.replaceAll('\n', '\r\n'), ['db/schema.sql']), [])
-  for (const blank of ['', '미정', '**미정**', '해당 없음', '<!-- 004 -->']) {
-    assert.deepEqual(missingDbNotes(dbNotes.replace('004 → 005', blank), ['db/schema.sql']), [dbLabels[0]], blank)
+  for (const blank of ['', '**', '미정', '**미정**', '해당 없음', '<!-- 004 -->']) {
+    assert.deepEqual(missingDbNotes(dbNotes.replace('004 → 005', blank), ['db/schema.sql']), [dbLabels[1]], blank)
   }
 })
 

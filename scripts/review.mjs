@@ -5,7 +5,7 @@ import { appendFileSync, readFileSync } from 'node:fs'
 const headings = ['무엇이 바뀌나요?', '어디서 확인하나요?', '무엇을 해 보나요?', '어떻게 되면 통과인가요?']
 
 const withoutComments = body => (body ?? '').replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-const isBlank = value => !value || /^(?:미정|TBD|TODO|없음|해당 없음|[.\s-]+)$/i.test(value.replace(/[*_~`]/g, ''))
+const isBlank = value => /^(?:미정|TBD|TODO|없음|해당 없음|[.\s-]*)$/i.test(value.replace(/[*_~`]/g, '').trim())
 
 export function missingSections(body) {
   const sections = new Set()
@@ -28,7 +28,7 @@ export function releaseProblem({ base, head }) {
   return 'main에는 이 저장소의 develop에서 온 PR만 합칩니다. PR의 대상 브랜치를 develop으로 바꿔 주세요.'
 }
 
-const dbLabels = ['DB 실행 순서', '개발 DB 결과', '운영 DB 실행 여부']
+const dbLabels = ['별도 AI 리뷰 결과', 'DB 실행 순서', '개발 DB 결과', '운영 DB 실행 여부']
 
 export function missingDbNotes(body, paths) {
   if (!paths.some(path => /^db\/.*\.sql$/.test(path))) return []
@@ -51,7 +51,7 @@ const roomFile = 'public/pp/room.html'
 const roomTechnical = new RegExp([
   /localStorage|sessionStorage|document\.cookie|sendBeacon|password|\/api\/|\b(?:fetch|api)\(/,
   /\b(?:applyBoot|AUTH|SYNCED|syncT|save0|flushNow)\b/,
-  /\bfunction (?:save|push|queue|clean|loadState)\b|\b(?:save|loadState|wipe)=/,
+  /\bfunction (?:save|push|queue|clean|loadState|acct|otp|pwReset|pwNew)\b|\b(?:save|loadState|wipe)=/,
 ].map(pattern => pattern.source).join('|'))
 
 export function needsTechnicalReview(files, body, roomDiff = '') {

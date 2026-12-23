@@ -8,7 +8,7 @@ if (!specs.size) throw new Error('기능 명세표의 번호 열을 확인하세
 
 // 두 이슈 양식의 ‘어느 부분인가요?’ 선택지에서 ' · ' 앞부분과 같아야 한다.
 export const areas = ['방', '케이스·QR', '회원', '주문·결제', '홈페이지·앱', '기타']
-const tag = String.raw`(?:제안|버그|(?:REQ|BUG)-\d+|(?:(?:${areas.join('|')})(?: · )?)?(?:명세 확인 필요|[A-Z]+-\d{3,})?)`
+const tag = String.raw`(?:제안|버그|(?:REQ|BUG)-\d+|(?:(?:${areas.join('|')})(?: · )?)?(?:명세 확인 필요|${[...specs].join('|')})?)`
 const oldTags = new RegExp(String.raw`^(?:\[(?!\])${tag}\]\s*)+`, 'i')
 
 export function describeIssue(issue) {
@@ -82,7 +82,8 @@ export async function checkRelatedIssue(body, paths, api = githubIssue, initialS
   const issue = await api(number)
   const info = describeIssue(issue)
   if (info?.invalid) throw new Error('이슈의 관련 명세 코드를 수정하거나 비운 뒤 다시 검사하세요.')
-  if (info?.code !== code || info.title !== issue.title) {
+  // 제목의 분야와 명세는 main의 명세표로 만들어져 PR과 다를 수 있으므로 번호만 비교한다.
+  if (info?.code !== code || !issue.title.startsWith('[' + code + ']')) {
     throw new Error('코드가 이슈와 일치하지 않습니다. 같은 저장소의 이슈 발급이 끝났는지 확인하세요.')
   }
   return { code, number, spec: info.spec }

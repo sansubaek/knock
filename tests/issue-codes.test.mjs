@@ -143,3 +143,13 @@ test('분야와 명세를 함께 표시하고 나중에 고쳐도 앞머리가 �
   }
   assert.equal(describeIssue({ ...withArea('bug', '방 · 꾸미기'), title: '[버그] [아이폰] 화면이 멈춰요' }).title, '[BUG-7] [방] [아이폰] 화면이 멈춰요')
 })
+
+test('명세표에 없는 대괄호 내용은 제목에 남긴다', () => {
+  assert.equal(describeIssue({ ...withArea('bug', '방 · 꾸미기'), title: '[버그] [HTTP-404] 화면이 멈춰요' }).title, '[BUG-7] [방] [HTTP-404] 화면이 멈춰요')
+})
+
+test('main에 없던 명세를 추가하는 PR도 번호가 같으면 통과한다', async () => {
+  // 이슈 제목은 main의 명세표로, PR 검사는 PR의 명세표로 만들어져 앞머리가 다를 수 있다.
+  const issue = { ...withArea('feature', '방 · 꾸미기', 'ROOM-002'), title: '[REQ-7] [방 · 명세 확인 필요] 가구 목록' }
+  assert.deepEqual(await checkRelatedIssue('관련 코드: REQ-7', product, async () => issue), { code: 'REQ-7', number: 7, spec: 'ROOM-002' })
+})

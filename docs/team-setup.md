@@ -18,7 +18,7 @@
 | Dismiss stale pull request approvals when new commits are pushed | 끔 | 켬 |
 | Require status checks to pass → `knock-verify` | 켬 | 켬 |
 | Require branches to be up to date before merging | 켬 | **끔** |
-| Require conversation resolution before merging | 켬 | 켬 |
+| Require conversation resolution before merging | 끔 | 켬 |
 | Require linear history | 끔 | 끔 |
 | Do not allow bypassing the above settings | 켬 | 켬 |
 | Allow force pushes / Allow deletions | 끔 | 끔 |
