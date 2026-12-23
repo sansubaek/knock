@@ -124,6 +124,23 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     expect(server.logins).toEqual([{ mode: 'login', email: 'garam@example.com', password: 'test-password' }])
   })
 
+  test('비밀번호를 잊으면 메일 숫자와 새 비밀번호로 내 방에 들어간다', async ({ page }) => {
+    const server = await mockServer(page, { signedIn: false })
+    await page.goto('/room')
+    await press(page, '이미 계정이 있어요')
+    await press(page, '비밀번호를 잊었어요')
+    await page.getByPlaceholder('가입한 이메일').fill('garam@example.com')
+    await press(page, '메일로 숫자 받기')
+    await page.getByPlaceholder('메일 속 숫자').fill('123456')
+    await page.getByPlaceholder(/새 비밀번호/).fill('new-password')
+    await press(page, '바꾸고 로그인')
+    await expect(page.getByRole('button', { name: /가람네 방/ })).toBeVisible()
+    expect(server.logins).toEqual([
+      { mode: 'reset', email: 'garam@example.com' },
+      { mode: 'recover', email: 'garam@example.com', token: '123456', password: 'new-password' },
+    ])
+  })
+
   test('놓은 가구가 저장되고 다른 기기에서 열어 고쳐도 사라지지 않는다', async ({ page }) => {
     const server = await mockServer(page)
     await page.goto('/room')

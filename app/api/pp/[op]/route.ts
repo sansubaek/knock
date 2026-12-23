@@ -2,14 +2,17 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { PEAPOD_TEST_IDS } from '@/lib/peapod-test'
 import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, saveState, themesOf } from '@/lib/pp'
+import { ipKey } from '@/lib/crypto'
 import { hit } from '@/lib/ratelimit'
+import { recoverPassword } from '@/lib/recover'
 import { requestInfo } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { sendRecoveryMail } from '@/lib/supabase/recovery-mail'
 import { claimWithTicket, normTicket } from '@/lib/ticket'
 
 // PeaPod 방 앱(/room)이 쓰는 서버 창구. 한 파일에서 op 로 나눈다.
 //   GET  boot?c=ID  로그인 여부·내 방·찍힌 케이스 상태
-//   POST auth       가입 / 메일 코드 확인 / 로그인 / 로그아웃
+//   POST auth       가입 / 메일 코드 확인 / 로그인 / 비밀번호 찾기 / 로그아웃
 //   POST profile    방 주인 이름 + 만 14세 확인
 //   POST claim      카드 6자리 코드로 케이스 등록
 //   POST state      방 저장
@@ -175,8 +178,24 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       if (error) return NO(/expired|invalid/i.test(error.message) ? '코드가 맞지 않거나 시간이 지났어요. 가장 최근 메일의 숫자를 넣어 주세요.' : '확인하지 못했어요. 잠시 뒤에 다시 해 주세요.')
       return J({ ok: true })
     }
+    if (mode === 'reset') {
+      if (!(await hit(`ppr:${rl}`, 5, 3600))) return NO('메일을 너무 자주 보냈어요. 한 시간 뒤에 다시 해 주세요.', 429, { wait: 3600 })
+      const { error } = await sendRecoveryMail(email, req.nextUrl.origin)
+      if (!error) return J({ ok: true })
+      if (/rate|seconds/i.test(error.message)) return NO('메일을 너무 자주 보냈어요. 잠시 뒤에 다시 해 주세요.', 429, { wait: 60 })
+      console.error('recovery mail', error.message)
+      return NO('메일을 보내지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
+    }
     const password = String(body.password ?? '')
     if (password.length < 8 || password.length > 72) return NO('비밀번호는 8자 이상으로 해 주세요.')
+    if (mode === 'recover') {
+      const token = String(body.token ?? '').replace(/\D/g, '')
+      if (token.length < 6 || token.length > 8) return NO('메일에 온 숫자를 그대로 넣어 주세요.')
+      // 숫자를 맞히면 계정을 가져갈 수 있으므로 인터넷 주소와 이메일 양쪽으로 센다
+      if (!(await hit(`ppv:${rl}`, 10, 900)) || !(await hit(`ppve:${ipKey(email)}`, 10, 900))) return NO('여러 번 틀렸어요. 15분 뒤에 다시 해 주세요.', 429, { wait: 900 })
+      const problem = await recoverPassword(supabase.auth, email, token, password)
+      return problem ? NO(problem) : J({ ok: true })
+    }
     if (mode === 'signup') {
       if (user) return J({ ok: true })
       if (!(await hit(`ppsu:${rl}`, 8, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)

@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { getBrowserClient, sendRecoveryMail } from '@/lib/supabase/browser'
+import { getBrowserClient } from '@/lib/supabase/browser'
+import { sendRecoveryMail } from '@/lib/supabase/recovery-mail'
 
 export function LoginForm({ next, kakao }: { next: string; kakao: boolean }) {
   const router = useRouter()
@@ -37,7 +38,7 @@ export function LoginForm({ next, kakao }: { next: string; kakao: boolean }) {
     e.preventDefault()
     setBusy(true)
     setMsg(null)
-    const { error } = await sendRecoveryMail(email.trim())
+    const { error } = await sendRecoveryMail(email.trim(), window.location.origin)
     setBusy(false)
     if (error) {
       setMsg({
