@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { cleanBlockData, cleanTheme, defaultBlocks, getTemplate, safeHref, templatesFor } from '../lib/content.ts'
 
@@ -23,4 +25,15 @@ test('정상 링크와 색상은 유지하고 잘못된 값은 제외한다', ()
   assert.equal(safeHref('잘못된 주소'), null)
   assert.deepEqual(cleanTheme({ accent: '#aB12f3' }), { accent: '#aB12f3' })
   assert.deepEqual(cleanTheme({ accent: '#123' }), {})
+})
+
+test('방 앱이 부르는 파일은 이름의 해시와 내용이 같다', () => {
+  // 이 파일들은 1년 동안 캐시된다. 내용을 바꾸고 이름을 그대로 두면 사용자는 옛 파일을 계속 쓴다.
+  const room = readFileSync('public/pp/room.html', 'utf8')
+  const files = [...room.matchAll(/<script src="\/pp\/assets\/([\w.]+)"><\/script>/g)].map(m => m[1])
+  assert.equal(files.length, 3)
+  for (const file of files) {
+    const hash = createHash('sha256').update(readFileSync('public/pp/assets/' + file)).digest('hex')
+    assert.equal(file.split('.')[1], hash.slice(0, 10), file)
+  }
 })

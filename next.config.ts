@@ -38,7 +38,11 @@ const nextConfig: NextConfig = {
     }
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      // 파일 이름에 내용의 해시가 있어 바뀌면 이름도 바뀐다. 다시 방문할 때 받지 않게 오래 보관한다
+      { source: '/pp/assets/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    ]
   },
   images: { unoptimized: true },
 }
