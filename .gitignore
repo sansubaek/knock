@@ -7,3 +7,11 @@ node_modules
 next-env.d.ts
 .vercel
 qr-out/
+
+# Playwright
+/test-results/
+/playwright-report/
+
+# AI 작업 메모와 산출물
+/docs/superpowers/plans/
+/output/

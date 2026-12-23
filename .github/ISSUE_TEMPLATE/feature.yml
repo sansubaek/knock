@@ -1,0 +1,51 @@
+name: 기능 제안
+description: 새로 필요한 기능이나 더 편해질 방법이 있을 때 선택하세요.
+title: "[제안] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **공개 글입니다.** 실제 QR, 계정·고객 정보, 로그인 숫자는 올리지 마세요.
+        제목에는 원하는 변화를 한 줄로 써 주세요. 예) 케이스마다 별명을 붙이고 싶어요
+        기획이 우선순위를 정하고 개발자가 기술 내용을 정리합니다.
+        등록 후 제목에 REQ-번호와 고른 부분이 자동으로 붙습니다.
+  - type: dropdown
+    id: area
+    attributes:
+      label: 어느 부분인가요?
+      options:
+        - 방 · 꾸미기, 가구, 저장, 친구 방문, 공개 범위
+        - 케이스·QR · 스캔, 등록, 분실 신고
+        - 회원 · 가입, 로그인, 비밀번호
+        - 주문·결제 · 케이스 구매, 배송
+        - 홈페이지·앱 · 첫 화면, 앱 설치, 알림
+        - 기타 · 잘 모르겠어요
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: 관련 명세 코드
+      description: "[기능 명세표](https://github.com/sansubaek/knock/blob/main/docs/specifications.md)에 있는 번호 하나만 적어 주세요. 모르면 비워 두세요. QR이나 등록용 숫자는 넣지 마세요."
+      placeholder: ROOM-002
+    validations:
+      required: false
+  - type: textarea
+    id: situation
+    attributes:
+      label: 누가, 언제 불편한가요?
+      placeholder: 케이스가 두 개인데 어떤 것을 고르는지 헷갈려요.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 어떻게 바뀌면 좋을까요?
+      placeholder: 케이스마다 ‘여행용’, ‘평소용’처럼 이름을 붙이고 싶어요.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 잘 바뀌었는지 어떻게 확인할까요? (선택)
+      placeholder: 다시 들어와도 두 이름이 각 케이스에 보이면 돼요.
