@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -79,4 +79,5 @@ AI가 발견 · 직접 재현함 또는 코드로 확인함 · 확인한 커밋�
 - **`scan_logs`** · 합의한 1년 보관 규칙 외에는 지우지 않습니다.
 - 키, 실제 QR·카드 코드, 고객 정보를 커밋, PR, 로그에 남기지 않습니다. 저장소는 공개입니다.
 
-`public/pp/room.html`, `app/api/pp/`, `app/c/`, `lib/pp.ts`, `app/admin/`, `db/`는 여러 사람이 고칩니다. 수정 전에 팀에 알립니다.
+`public/pp/`, `app/api/pp/`, `app/c/`, `lib/pp.ts`, `app/admin/`, `db/`는 여러 사람이 고칩니다. 수정 전에 팀에 알립니다.
+

@@ -37,3 +37,11 @@ test('방 앱이 부르는 파일은 이름의 해시와 내용이 같다', () =
     assert.equal(file.split('.')[1], hash.slice(0, 10), file)
   }
 })
+
+test('방 앱의 코드는 정해진 순서로 한 번씩 불러온다', () => {
+  // account.js는 앞 파일의 함수를 감싸서 바꾸므로 순서가 바뀌면 저장과 로그인이 옛 동작으로 돌아간다.
+  const room = readFileSync('public/pp/room.html', 'utf8')
+  const names = [...room.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => m[1].replace(/\.[0-9a-f]{10}\.js$/, '.js'))
+  assert.deepEqual(names, ['/pp/assets/three.js', '/pp/assets/models.js', '/pp/assets/body.js', '/pp/room.js', '/pp/account.js'])
+  assert.match(room, /<link rel="stylesheet" href="\/pp\/room\.css">/)
+})

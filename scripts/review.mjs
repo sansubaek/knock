@@ -41,13 +41,14 @@ const technicalPaths = [
   /^app\/(api|account|admin|auth|c|login|my|onboarding|signup)\//,
   /^app\/.*actions\.ts$/,
   /^components\/(visitor\.tsx|keepForm\.ts)$/,
+  /^public\/pp\/account\.js$/,
   /^(proxy\.ts|next\.config\.ts|vercel\.json|package(-lock)?\.json|playwright\.config\.ts)$/,
 ]
 
-// 방 화면은 한 파일에 디자인과 계정·저장 코드가 함께 있어, 바뀐 줄에 이 이름이 있을 때만 개발자가 확인한다.
+// 로그인·저장은 public/pp/account.js에 있지만 화면 파일에도 관련 코드가 남아 있어, 바뀐 줄에 이 이름이 있을 때만 개발자가 확인한다.
 // 화면 코드 곳곳에서 부르는 save()는 제외하고 저장 방식을 정하는 코드만 찾는다.
 // @@ 줄에는 바뀐 곳을 감싼 함수 이름이 있어 저장 함수 안쪽의 변경도 함께 찾는다.
-const roomFile = 'public/pp/room.html'
+const roomFiles = ['public/pp/room.html', 'public/pp/room.js']
 const roomTechnical = new RegExp([
   /localStorage|sessionStorage|document\.cookie|sendBeacon|password|\/api\/|\b(?:fetch|api)\(/,
   /\b(?:applyBoot|AUTH|SYNCED|syncT|save0|flushNow)\b/,
@@ -85,7 +86,7 @@ if (import.meta.main) {
     console.error('::error::DB 파일이 바뀌었습니다. PR 본문의 개발자용 기록에 다음 항목을 채워 주세요 — ' + missingDb.join(' / '))
     process.exitCode = 1
   }
-  const technicalCheck = needsTechnicalReview(paths, pr.body, diff('--text', '--unified=0', range, '--', roomFile))
+  const technicalCheck = needsTechnicalReview(paths, pr.body, diff('--text', '--unified=0', range, '--', ...roomFiles))
   appendFileSync(process.env.GITHUB_OUTPUT, 'technical=' + technicalCheck + '\n')
   const initialSetup = paths.includes('.github/workflows/issue-codes.yml') &&
     !!diff('--name-only', '--diff-filter=A', range, '--', '.github/workflows/issue-codes.yml').trim()

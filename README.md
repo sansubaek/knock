@@ -32,7 +32,7 @@ npm run verify
 | 주소 | 화면 |
 |---|---|
 | `/` | `peapod.kr`에서는 별도 Vercel 프로젝트의 홈, 그 외에는 `public/home.html` ([설정](next.config.ts)) |
-| `/room` | PeaPod 방 앱 (`public/pp/room.html`, 서버는 `app/api/pp`) |
+| `/room` | PeaPod 방 앱 (`public/pp/`: 화면 `room.js`·`room.css`, 로그인·저장 `account.js`. 서버는 `app/api/pp`) |
 | `/c/코드` | QR이 여는 주소. PeaPod 케이스는 `/room`으로, 이전 케이스는 knock 페이지로 연결 |
 | `/login`, `/signup`, `/onboarding` | 로그인, 가입, 첫 설정 |
 | `/my` | 이전 knock의 내 페이지와 꾸미기 |

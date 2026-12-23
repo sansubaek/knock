@@ -12,6 +12,8 @@ const PP_HOME = 'https://knock-demo-lac.vercel.app'
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // next dev가 AGENTS.md에 업그레이드 지시를 써 넣지 않게 한다. AI가 맡은 일 밖의 업그레이드를 시작할 수 있다
+  experimental: { agentUpgrade: false },
   async rewrites() {
     return {
       // 첫 화면은 지금까지 만든 정적 홈페이지를 그대로 쓴다

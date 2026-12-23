@@ -28,7 +28,7 @@ test('주석, 빈 목록, 미정 표시나 다음 섹션으로 누락을 숨기�
 })
 
 test('변경 파일과 작성자의 표시를 함께 사용한다', () => {
-  for (const path of ['components/visitor.tsx', 'components/keepForm.ts', 'db/old.sql', 'app/api/pp/[op]/route.ts', 'app/signup/page.tsx', 'lib/pp.ts',
+  for (const path of ['public/pp/account.js', 'components/visitor.tsx', 'components/keepForm.ts', 'db/old.sql', 'app/api/pp/[op]/route.ts', 'app/signup/page.tsx', 'lib/pp.ts',
     'lib/supabase/admin.ts', '.github/workflows/verify.yml', 'package-lock.json']) {
     assert.equal(needsTechnicalReview(['README.md', path], ''), true, path)
   }
