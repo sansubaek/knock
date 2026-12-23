@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash, timingSafeEqual } from 'node:crypto'
 
 // PeaPod 2차 실물 테스트 케이스 6개 (2026-11-25) + 개인 버전 2개 (2026-11-29).
-// 이 QR들은 /c/<id> 에서 새 PeaPod 흐름(/peapod/index.html)으로 넘어간다.
+// 이 QR들은 /c/<id> 에서 방 앱(/room)으로 넘어간다.
 // 등록 코드 원문은 저장하지 않고, 소금 친 SHA-256 값만 둔다. 서버 연결(정식 qr_codes)로 옮기면 지운다.
 const SALT = '91f9f338d9ad71bd6af85c8a39a04b08'
 const HASHES: Record<string, string> = {
