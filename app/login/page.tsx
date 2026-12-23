@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { LoginForm } from './LoginForm'
-import { getSession, safeNext } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
 import { KAKAO_LOGIN } from '@/lib/env'
+import { safeNext } from '@/lib/next-path'
 
-export const metadata: Metadata = { title: '로그인 · knock' }
+export const metadata: Metadata = { title: '로그인 · PeaPod' }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const sp = await searchParams
@@ -15,7 +16,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="auth-wrap">
       <div className="auth-card">
         <a className="auth-logo" href="/">
-          knock
+          PeaPod
         </a>
         <h1>로그인</h1>
         {sp.error && (

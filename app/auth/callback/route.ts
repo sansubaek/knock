@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { safeNext } from '@/lib/auth'
+import { safeNext } from '@/lib/next-path'
 
 // 메일 속 로그인 링크, 카카오 로그인에서 돌아오는 곳
 export async function GET(request: NextRequest) {

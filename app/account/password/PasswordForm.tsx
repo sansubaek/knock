@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { AFTER_LOGIN } from '@/lib/next-path'
 import { getBrowserClient } from '@/lib/supabase/browser'
 
 export function PasswordForm() {
@@ -26,9 +27,9 @@ export function PasswordForm() {
         text: /same|different/i.test(error.message) ? '지금 쓰는 비밀번호와 다른 걸로 해주세요.' : '저장하지 못했어요. 다시 해주세요.',
       })
     }
-    setMsg({ ok: true, text: '저장했어요. 내 knock으로 이동할게요.' })
+    setMsg({ ok: true, text: '저장했어요. 내 방으로 이동할게요.' })
     setTimeout(() => {
-      router.replace('/my')
+      router.replace(AFTER_LOGIN)
       router.refresh()
     }, 900)
   }

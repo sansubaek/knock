@@ -72,7 +72,7 @@ export function LoginForm({ next, kakao }: { next: string; kakao: boolean }) {
     })
   }
 
-  const signupHref = `/signup${next !== '/my' ? `?next=${encodeURIComponent(next)}` : ''}`
+  const signupHref = `/signup?next=${encodeURIComponent(next)}`
 
   if (mode === 'sent') {
     return (

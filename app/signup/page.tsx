@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { SignupForm } from './SignupForm'
-import { getSession, safeNext } from '@/lib/auth'
+import { getSession } from '@/lib/auth'
 import { KAKAO_LOGIN } from '@/lib/env'
+import { safeNext } from '@/lib/next-path'
 
-export const metadata: Metadata = { title: '회원가입 · knock' }
+export const metadata: Metadata = { title: '회원가입 · PeaPod' }
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const sp = await searchParams
@@ -15,7 +16,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
     <div className="auth-wrap">
       <div className="auth-card">
         <a className="auth-logo" href="/">
-          knock
+          PeaPod
         </a>
         <h1>회원가입</h1>
         <p className="auth-p">이메일과 비밀번호만 있으면 돼요.</p>
