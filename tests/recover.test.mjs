@@ -8,7 +8,7 @@ function fakeAuth({ verify = null, update = null } = {}) {
     calls,
     verifyOtp: async args => { calls.push(['verify', args]); return { error: verify } },
     updateUser: async args => { calls.push(['update', args]); return { error: update } },
-    signOut: async () => { calls.push(['signOut']); return { error: null } },
+    signOut: async args => { calls.push(['signOut', args]); return { error: null } },
   }
 }
 const run = auth => recoverPassword(auth, 'garam@example.com', '123456', 'new-password')
@@ -39,6 +39,6 @@ test('숫자를 쓴 뒤 저장이 거절되면 로그아웃하고 숫자를 다�
     const msg = await run(auth)
     assert.match(msg, text)
     assert.match(msg, /다시 받/)
-    assert.equal(auth.calls.at(-1)[0], 'signOut')
+    assert.deepEqual(auth.calls.at(-1), ['signOut', { scope: 'local' }])
   }
 })
