@@ -50,6 +50,12 @@ export async function GET(req: NextRequest, { params }: Ctx) {
     ])
     const mine = (mineRes.data ?? []) as { id: string; code_used_at: string | null }[]
     const ids = mine.map((m) => m.id)
+    // 베타 숫자: 케이스 주인이 방을 연 날을 하루 한 줄만 남긴다. 실패해도 방은 그대로 열린다.
+    if (ids.length) {
+      const day = new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10)
+      const { error } = await db.from('pp_visits').upsert({ user_id: user.id, day }, { onConflict: 'user_id,day', ignoreDuplicates: true })
+      if (error) console.error('pp visit', error.message)
+    }
     let scans = 0
     let knocks = 0
     let found: { t: string; c: string; at: number }[] = []
