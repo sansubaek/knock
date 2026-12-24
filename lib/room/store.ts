@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 type State = Record<string, unknown>
 type Part = { v: number; i: number; n: number; z: string }
-export type Saved = { ok: boolean; revision?: number; conflict?: boolean; msg?: string }
+export type Saved = { ok: boolean; revision?: number; conflict?: boolean; skipped?: boolean; msg?: string }
 
 const MAX_JSON = 600_000
 const isState = (v: unknown): v is State => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -36,6 +36,8 @@ export async function saveRoom(db: SupabaseClient, userId: string, state: unknow
     return { ok: false, msg: '저장하지 못했어요.' }
   }
   if (!data.ok) return { ok: false, conflict: true, revision: data.revision, msg: '다른 기기에서 먼저 저장했어요.' }
+  // 늦게 도착한 옛 저장이다. 옛 위치도 옛 내용으로 되돌리면 안 된다
+  if (data.skipped) return { ok: true, revision: data.revision, skipped: true }
   await copyToOldPlace(db, userId, state).catch((e) => console.error('옛 위치 저장', (e as Error).message))
   return { ok: true, revision: data.revision }
 }

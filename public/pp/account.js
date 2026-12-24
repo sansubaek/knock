@@ -161,7 +161,7 @@ function agree(){const c=card(1,steps());H(c,['동의'],'가 필요해요');cons
  rows.forEach(r=>{const b=el('button','pp-chk');b.appendChild(el('i','bx'));b.appendChild(document.createTextNode(r[1]));b.appendChild(el('small',null,r[2]?'필수':'선택'));
   if(r[3]){const v=el('span','vw','보기');v.onclick=e=>{e.stopPropagation();docSheet(r[3])};b.appendChild(v)}b.onclick=()=>{A[r[0]]=!A[r[0]];upd()};els[r[0]]=b;c.appendChild(b)});
  all.onclick=()=>{const on=!rows.every(r=>A[r[0]]);rows.forEach(r=>A[r[0]]=on);upd()};
- const nx=el('button','pp-btn','다음',nickStep);c.appendChild(nx);upd()}
+ const nx=el('button','pp-btn','다음',()=>{A.seen=1;nickStep()});c.appendChild(nx);upd()}
 function nickErr(t){if(t.length<2)return '2자 이상으로 지어 주세요.';if(!NICK_RE.test(t))return '한글·영문·숫자만, 2~10자로 지어 주세요.';if(badWord(t))return '그 이름은 쓸 수 없어요.';
  const lo=t.toLowerCase();if(RESERVED.some(w=>lo.indexOf(w)>=0))return '그 이름은 쓸 수 없어요.';return ''}
 function nickStep(){const c=card(2,steps());H(c,'방 주인',' ',['이름'],'을 정해요');P(c,'문패에 걸리는 이름이에요. 나중에 설정에서 바꿀 수 있어요.');
@@ -448,13 +448,14 @@ const api=(op,body)=>fetch('/api/pp/'+op,body===undefined?{credentials:'same-ori
 const isReal=id=>typeof id==='string'&&id.indexOf('o_')===0;
 const soon=()=>toast('아직 준비 중이야 · 지금은 구경만 할 수 있어');
 
-function applyBoot(B){REV=B.me?int(B.me.rev,0,2e9,0):0;let lrev=-1;try{lrev=+(localStorage.getItem(KEY+'_rev')||-1)}catch(e){}
+let FROMLOCAL=false;/* 이 폰에 남아 있던, 아직 서버에 못 올린 방으로 열었다 */
+function applyBoot(B){FROMLOCAL=false;REV=B.me?int(B.me.rev,0,2e9,0):0;let lrev=-1;try{lrev=+(localStorage.getItem(KEY+'_rev')||-1)}catch(e){}
  Object.keys(SRV.cases).forEach(k=>{delete SRV.cases[k]});          // 정식에서는 데모 케이스를 쓰지 않는다
  AUTH=!!B.me;RES=null;FOUND=[];
  if(B.me){let sv=obj(B.me.state)?B.me.state:null;
   /* 이 폰에서 바꿨는데 서버에 못 올라간 게 있으면(다른 앱으로 넘어가며 끊긴 경우 등) 이 폰 것을 쓴다 */
-  try{const un=localStorage.getItem(KEY+'_uns');let ls=JSON.parse(localStorage.getItem(KEY)||'null');if(!(obj(ls)&&obj(ls.me))){try{const kp=JSON.parse(localStorage.getItem(KEY+'_keep')||'null');if(obj(kp)&&obj(kp.me))ls=kp}catch(x){}}if(un&&sv&&obj(ls)&&obj(ls.me)&&obj(sv.me)&&ls.me.at===sv.me.at&&(ls._t||0)>Math.max(sv._t||0,0)){sv=ls;if(lrev>=0)REV=lrev;/* 이 폰 것은 lrev 판에서 고친 것이다. 그 사이 다른 기기가 저장했으면 올릴 때 충돌로 알려 준다 */setTimeout(()=>{try{save()}catch(e){}},2500)}
-   else if(!sv&&obj(ls)&&obj(ls.me)&&obj(ls.room)&&typeof B.me.nick==='string'&&ls.me.nick===B.me.nick&&Array.isArray(B.me.cases)&&B.me.cases.length){sv=ls;setTimeout(()=>{try{save();toast('이 폰에 남아 있던 방을 다시 올렸어')}catch(e){}},2500)}}catch(e){}
+  try{const un=localStorage.getItem(KEY+'_uns');let ls=JSON.parse(localStorage.getItem(KEY)||'null');if(!(obj(ls)&&obj(ls.me))){try{const kp=JSON.parse(localStorage.getItem(KEY+'_keep')||'null');if(obj(kp)&&obj(kp.me))ls=kp}catch(x){}}if(un&&sv&&obj(ls)&&obj(ls.me)&&obj(sv.me)&&ls.me.at===sv.me.at&&(ls._t||0)>Math.max(sv._t||0,0)){sv=ls;FROMLOCAL=true;if(lrev>=0)REV=lrev;/* 이 폰 것은 lrev 판에서 고친 것이다. 그 사이 다른 기기가 저장했으면 올릴 때 충돌로 알려 준다 */setTimeout(()=>{try{save()}catch(e){}},2500)}
+   else if(!sv&&obj(ls)&&obj(ls.me)&&obj(ls.room)&&typeof B.me.nick==='string'&&ls.me.nick===B.me.nick&&Array.isArray(B.me.cases)&&B.me.cases.length){sv=ls;FROMLOCAL=true;setTimeout(()=>{try{save();toast('이 폰에 남아 있던 방을 다시 올렸어')}catch(e){}},2500)}}catch(e){}
   ST=clean(sv||defState());
   const okn=typeof B.me.nick==='string'&&!nickErr(B.me.nick)?B.me.nick:'';
   const mine=(Array.isArray(B.me.cases)?B.me.cases:[]).filter(c=>obj(c)&&typeof c.code==='string'&&CODE_RE.test(c.code)).slice(0,10).map(c=>({code:c.code,theme:has(THM,c.theme)?c.theme:null,at:num(c.at,0,TMAX(),Date.now())}));
@@ -466,7 +467,7 @@ function applyBoot(B){REV=B.me?int(B.me.rev,0,2e9,0):0;let lrev=-1;try{lrev=+(lo
   else{delete ST.me;ST.myc=[];ST.out=0;if(mine.length)RES={nick:okn,cs:{code:mine[0].code,theme:mine[0].theme}}}}   // 가입만 하고 방을 아직 안 만든 계정
  else{try{const k0=localStorage.getItem(KEY),l0=JSON.parse(k0||'null');if(localStorage.getItem(KEY+'_uns')&&obj(l0)&&obj(l0.me)&&obj(l0.room))localStorage.setItem(KEY+'_keep',k0)}catch(e){}ST=clean(defState())}   // 로그인 안 한 기기에는 방을 남기지 않는다 (안 올라간 것만 다음 로그인까지 보관)
  if(B.me){try{localStorage.removeItem(KEY+'_keep')}catch(e){}}
- try{localStorage.setItem(KEY,JSON.stringify(ST));localStorage.setItem(KEY+'_rev',String(REV))}catch(e){}
+ try{localStorage.setItem(KEY,JSON.stringify(ST));if(B.me)localStorage.setItem(KEY+'_rev',String(REV))}catch(e){}
  const c=B.case;if(obj(c)&&typeof c.code==='string'&&CODE_RE.test(c.code)){
   if(c.state==='new')SRV.cases[c.code]={theme:has(THM,c.theme)?c.theme:null,remote:1,label:c.code};
   else if(c.state==='owned'||c.state==='locked'||c.state==='lost'){const oid='o_'+c.code,o=obj(c.owner)?c.owner:{},v=clean({look:o.look,status:o.status,room:o.room});
@@ -479,7 +480,7 @@ boot=function(){if(DEMO){boot0();return}document.body.classList.add('pp-live');c
  api('boot'+(q.c?'?c='+encodeURIComponent(q.c):'')).then(B=>{
   if(!B||!B.ok){netFail();return}
   try{applyBoot(B)}catch(e){console.error('PeaPod: 서버 값을 읽는 중 오류',e);AUTH=false;netFail();return}
-  boot0();SYNCKEY=roomKey();
+  boot0();SYNCKEY=FROMLOCAL?'':roomKey();
   if(FOUND.length&&!isGuest()){let seen=0;try{seen=+localStorage.getItem(KEY+'_fs')||0}catch(e){}const mx=Math.max.apply(null,FOUND.map(m=>m.at||0));setTimeout(()=>{if(mx>seen&&view==='room'&&!edit&&!$('#sheet').classList.contains('on')){foundList();try{localStorage.setItem(KEY+'_fs',String(mx))}catch(e){}}else if(mx>seen&&view==='room'&&!edit)nbanner('주운 사람이 남긴 말이 있어','확인하기',foundList)},2200)}})};
 function netFail(why){save=function(){};/* 이 화면에선 아무것도 저장하지 않는다: 기본 방이 이 폰·서버의 진짜 방을 덮으면 안 됨 */try{ST=clean(defState());prep();obOpen();try{door('잠시만요')}catch(e){console.error(e)}const c=card();
  if(why){H(c,'방을 여는 데',' ',['문제가 생겼어요.']);P(c,'만들어 둔 방은 그대로 있어요. 다시 시도해도 같으면 이 화면을 캡처해서 알려 주세요.');
@@ -540,17 +541,22 @@ method=function(){if(DEMO){method0();return}FLOW.via='email';agree()};
 login=function(){if(DEMO){login0();return}if(AUTH){toast('이미 로그인돼 있어요');if(isGuest())agree();else{obClose();go('room')}return}acct('login')};
 nickStep=function(){if(DEMO||AUTH){nick0();return}acct('signup')};
 function withNick(fn){if(DEMO||!isGuest()||!FLOW||FLOW.nickOk){fn();return}
- api('profile',{nick:FLOW.nick,noti:!!(FLOW.agree&&FLOW.agree.noti)}).then(r=>{if(r.ok){FLOW.nickOk=1;fn()}else{nick0();toast(r.msg||'이름을 저장하지 못했어요')}})}
+ api('profile',{nick:FLOW.nick,agreed:FLOW.agree&&FLOW.agree.seen?1:0,noti:!!(FLOW.agree&&FLOW.agree.noti)}).then(r=>{if(r.ok){FLOW.nickOk=1;fn()}else{nick0();toast(r.msg||'이름을 저장하지 못했어요')}})}
 codeStep=function(){withNick(code0)};assign=function(){withNick(assign0)};
 
 /* 방 저장: 서버로 올리기 */
 const save0=save;
-/* 저장 번호: REV 는 서버에서 마지막으로 받은 번호, TAB 은 이 화면의 번호(새로고침해도 유지).
+/* 저장 번호: REV 는 서버에서 마지막으로 받은 번호, TAB 은 이 화면의 번호.
+   KEY_rev 는 이 폰에 저장된 방이 몇 번에서 고친 것인지다. 방과 함께만 적는다: 다른 탭의 번호가 섞이면 충돌을 놓친다.
+   TAB 은 화면이 닫힐 때만 적어 두고 열 때 꺼낸다: 새로고침은 같은 번호를 잇고, 복제한 탭은 새 번호를 받는다.
    다른 기기가 먼저 저장했으면 서버가 받지 않고 conflict 로 답한다. 고를 때까지 올리지 않고 이 폰에만 저장한다. */
 let REV=0,CLASH=false,SYNCKEY='';
-const TAB=(()=>{const mk=()=>(Date.now().toString(36)+Math.random().toString(36).slice(2)+'00000000').slice(0,20);try{return sessionStorage.getItem('pp_tab')||(t=>(sessionStorage.setItem('pp_tab',t),t))(mk())}catch(e){return mk()}})();
-const payload=()=>({state:ST,rev:REV,by:TAB}),roomKey=()=>JSON.stringify([ST.room,ST.look,ST.set]);
-const setRev=r=>{if(!(r>0))return;REV=r;try{localStorage.setItem(KEY+'_rev',String(r))}catch(e){}};
+const takeTab=()=>{try{const t=sessionStorage.getItem('pp_tab');sessionStorage.removeItem('pp_tab');return t}catch(e){return null}};
+const TAB=takeTab()||(Date.now().toString(36)+Math.random().toString(36).slice(2)+'00000000').slice(0,20);
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('pp_tab',TAB)}catch(e){}});addEventListener('pageshow',e=>{if(e.persisted)takeTab()});
+const payload=()=>({state:ST,rev:REV,by:TAB}),roomKey=()=>JSON.stringify([ST.room,ST.look,ST.set,ST.coin,ST.inv]);
+const keepRev=()=>{try{localStorage.setItem(KEY+'_rev',String(REV))}catch(e){}};
+const setRev=r=>{if(!(r>0))return;REV=r;try{if(JSON.parse(localStorage.getItem(KEY)||'null')._t===ST._t)keepRev()}catch(e){}};
 function takeServer(){STALE=true;try{localStorage.removeItem(KEY+'_uns')}catch(e){}location.reload()}
 function clash(rev){CLASH=true;clearTimeout(syncT);
  if(roomKey()===SYNCKEY){takeServer();return}/* 이 화면에서 방을 바꾼 게 없으면 묻지 않고 새 방을 받는다 */
@@ -571,7 +577,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(1500,5000-(Date.now()-LASTPUSH));syncT=setTimeout(push,w)}
 let LASTB=0;function flushNow(force){if(DEMO||!AUTH||!ST||!ST.me)return;if(STALE||CLASH||!MINE||MINE===SYNCED)return;const n=Date.now();if(n-LASTB<4000)return;if(!force&&!localStorage.getItem(KEY+'_uns'))return;if(syncBusy&&!syncDirty&&SENT===ST._t)return;LASTB=n;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify(payload())],{type:'application/json'}))}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
-save=function(){if(STALE)return;/* 옛 탭은 이 폰 저장 칸도 건드리지 않는다 (돌아오면 새로 받음) */if(ST)ST._t=Date.now();save0();if(DEMO||!ST||!ST.me)return;if(!AUTH){if(LOSTAUTH){try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}}return}MINE=ST._t;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
+save=function(){if(STALE)return;/* 옛 탭은 이 폰 저장 칸도 건드리지 않는다 (돌아오면 새로 받음) */if(ST)ST._t=Date.now();save0();if(DEMO||!ST||!ST.me)return;keepRev();if(!AUTH){if(LOSTAUTH){try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}}return}MINE=ST._t;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
  if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',payload()).then(r=>{if(!r||(!r.ok&&r.auth!==0)){AUTH=true;toast('저장이 안 돼서 로그아웃을 멈췄어 · 잠시 뒤에 다시 해줘');queue();return}return api('auth',{mode:'logout'}).then(()=>wipe1())});return}
  queue()};
 addEventListener('pagehide',()=>flushNow(true));

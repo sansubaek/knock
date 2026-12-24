@@ -206,6 +206,23 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await expect(page.locator('#ppclash')).toHaveCount(0)
   })
 
+  test('못 올린 변경은 새로고침한 뒤에도 묻지 않고 버리지 않는다', async ({ page }) => {
+    const server = await mockServer(page, { failSaves: 1000 })
+    await page.goto('/room')
+    await press(page, '꾸미기')
+    await press(page, '벤치')
+    await expect.poll(() => server.failSaves, { timeout: 30_000 }).toBeLessThan(1000)
+    server.saved = { ...server.saved, room: { items: [{ k: 'lamp', x: 2, z: 2 }] } }
+    server.rev++
+    server.by = 'laptop'
+    server.failSaves = 0
+    await page.reload()
+    await expect(page.getByText('다른 기기에서도 방을 바꿨어요')).toBeVisible({ timeout: 30_000 })
+    expect(furniture(server.saved)).toEqual(['lamp'])
+    await press(page, '지금 이 방 쓰기')
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
+  })
+
   test('다른 기기의 방을 고르면 그 방을 받고 덮지 않는다', async ({ page }) => {
     const server = await saveOnTwoDevices(page)
     await press(page, '다른 기기에서 저장한 방 쓰기')

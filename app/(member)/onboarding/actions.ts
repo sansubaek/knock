@@ -17,8 +17,8 @@ export async function finishOnboarding(_prev: { message: string }, form: FormDat
   if (!agree) return { message: '이용약관과 개인정보처리방침에 동의해 주세요.' }
   const { supabase, user } = await getSession()
   if (!user) redirect('/login')
+  if (!(await recordConsent(createAdminClient(), user.id))) return { message: '저장하지 못했어요. 다시 해주세요.' }
   const { error } = await supabase.from('profiles').update({ nickname, is_over_14: true }).eq('id', user.id)
   if (error) return { message: '저장하지 못했어요. 다시 해주세요.' }
-  await recordConsent(createAdminClient(), user.id)
   redirect(next)
 }

@@ -124,8 +124,8 @@ test('같은 화면이 응답을 못 받고 이어서 저장한 것은 충돌이
   assert.deepEqual(await save(m, { _t: 2, room: 'b' }, 1), { ok: true, revision: 2 })
   assert.deepEqual(await save(m, { _t: 3, room: 'c' }, 1), { ok: true, revision: 3 })
   // 같은 내용을 다시 보내거나 늦게 도착한 옛 저장은 지금 방을 바꾸지 않는다.
-  assert.deepEqual(await save(m, { _t: 3, room: 'c' }, 1), { ok: true, revision: 3 })
-  assert.deepEqual(await save(m, { _t: 2, room: 'b' }, 1), { ok: true, revision: 3 })
+  assert.deepEqual(await save(m, { _t: 3, room: 'c' }, 1), { ok: true, revision: 3, skipped: true })
+  assert.deepEqual(await save(m, { _t: 2, room: 'b' }, 1), { ok: true, revision: 3, skipped: true })
   assert.equal((await one('select state from rooms where owner_id = $1', [m.id])).state.room, 'c')
 })
 

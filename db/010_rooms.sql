@@ -41,7 +41,7 @@ begin
   select * into r from public.rooms where owner_id = p_user for update;
   -- 같은 내용을 다시 보냈거나, 같은 화면이 먼저 보낸 저장이 늦게 도착했다
   if r.state = p_state or (r.saved_by = p_by and p_state->'_t' < r.state->'_t') then
-    return jsonb_build_object('ok', true, 'revision', r.revision);
+    return jsonb_build_object('ok', true, 'revision', r.revision, 'skipped', true);
   end if;
 
   if p_base is not null and p_base <> r.revision and r.saved_by is distinct from p_by then

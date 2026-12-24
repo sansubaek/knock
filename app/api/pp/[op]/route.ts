@@ -275,9 +275,11 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const e = nickErr(nick)
     if (e) return NO(e)
     if (!(await hit(`ppp:${user.id}`, 30, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
-    const { error } = await supabase.from('profiles').update({ nickname: nick, is_over_14: true }).eq('id', user.id)
+    // 동의 화면을 거친 가입일 때만 동의와 나이 확인을 남긴다
+    const agreed = body.agreed === 1
+    if (agreed && !(await recordConsent(db, user.id))) return NO('동의를 저장하지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
+    const { error } = await supabase.from('profiles').update(agreed ? { nickname: nick, is_over_14: true } : { nickname: nick }).eq('id', user.id)
     if (error) return NO('이름을 저장하지 못했어요.', 500)
-    await recordConsent(db, user.id)
     return J({ ok: true })
   }
 
@@ -339,7 +341,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     // 설정에서 이름을 바꿨으면 계정 이름도 맞춘다
     const me = state && typeof state.me === 'object' && state.me ? (state.me as Record<string, unknown>) : null
     const nick = me && typeof me.nick === 'string' ? me.nick.normalize('NFC').trim() : ''
-    if (nick && !nickErr(nick)) await supabase.from('profiles').update({ nickname: nick }).eq('id', user.id).neq('nickname', nick)
+    if (nick && !nickErr(nick) && !res.skipped) await supabase.from('profiles').update({ nickname: nick }).eq('id', user.id).neq('nickname', nick)
     return J({ ok: true, rev: res.revision })
   }
 

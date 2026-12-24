@@ -51,6 +51,10 @@ test('저장이 받아들여진 방만 되돌리기용 옛 위치에도 남긴�
   assert.deepEqual(await saveRoom(saved, 'u', { a: 1 }, 4, 'tab'), { ok: true, revision: 1 })
   assert.deepEqual(saved.calls[0], ['save_room', { p_user: 'u', p_state: { a: 1 }, p_base: 4, p_by: 'tab' }])
   assert.ok(saved.calls.some(c => c[0] === 'insert' && c[1] === 'blocks'))
+  // 늦게 도착한 옛 저장은 새 표도, 옛 위치도 바꾸지 않는다.
+  const late = fakeDb({ rpc: { data: { ok: true, revision: 7, skipped: true } } })
+  assert.deepEqual(await saveRoom(late, 'u', { a: 0 }, 4, 'tab'), { ok: true, revision: 7, skipped: true })
+  assert.equal(late.calls.length, 1)
   const clash = fakeDb({ rpc: { data: { ok: false, conflict: true, revision: 9 } } })
   const result = await saveRoom(clash, 'u', { a: 1 }, 4, 'tab')
   assert.equal(result.conflict, true)
