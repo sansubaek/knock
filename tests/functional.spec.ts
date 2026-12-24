@@ -190,12 +190,12 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     const server = await mockServer(page)
     await page.goto('/room')
     await press(page, '꾸미기')
-    server.saved = { ...server.saved, room: { items: [{ k: 'lamp', x: 2, z: 2 }] } }
+    server.saved = { ...server.saved, room: { items: [{ k: 'stoolBar', x: 2, z: 2 }] } }
     server.rev++
     server.by = 'laptop'
     await press(page, '벤치')
     await expect(page.getByText('다른 기기에서도 방을 바꿨어요')).toBeVisible({ timeout: 30_000 })
-    expect(furniture(server.saved)).toEqual(['lamp'])
+    expect(furniture(server.saved)).toEqual(['stoolBar'])
     return server
   }
 
@@ -212,13 +212,13 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await press(page, '꾸미기')
     await press(page, '벤치')
     await expect.poll(() => server.failSaves, { timeout: 30_000 }).toBeLessThan(1000)
-    server.saved = { ...server.saved, room: { items: [{ k: 'lamp', x: 2, z: 2 }] } }
+    server.saved = { ...server.saved, room: { items: [{ k: 'stoolBar', x: 2, z: 2 }] } }
     server.rev++
     server.by = 'laptop'
     server.failSaves = 0
     await page.reload()
     await expect(page.getByText('다른 기기에서도 방을 바꿨어요')).toBeVisible({ timeout: 30_000 })
-    expect(furniture(server.saved)).toEqual(['lamp'])
+    expect(furniture(server.saved)).toEqual(['stoolBar'])
     await press(page, '지금 이 방 쓰기')
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
   })
@@ -229,6 +229,6 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await expect(page.locator('#ppclash')).toHaveCount(0)
     await press(page, '꾸미기')
     await press(page, '벤치')
-    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['lamp', 'benchCushion'])
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['stoolBar', 'benchCushion'])
   })
 })
