@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { getSession } from '@/lib/auth'
+import { getSession } from '@/lib/member/auth'
 import { str } from '@/lib/content'
 import { hit } from '@/lib/ratelimit'
 import { requestInfo } from '@/lib/request'

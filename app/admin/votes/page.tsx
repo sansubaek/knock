@@ -1,7 +1,7 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { kst } from '@/lib/admin-format'
-import { AGE_BANDS, MAX_PICKS, THEMES, VOTE_OPEN, pad2, themeSrc, themeThumb, type Line } from '@/lib/vote'
+import { AGE_BANDS, MAX_PICKS, THEMES, VOTE_OPEN, pad2, themeSrc, themeThumb, type Line } from '@/lib/knock/vote'
 import { Badge, Empty, PageHead, Tabs } from '../ui'
 
 type Row = { picks: number[]; age_band: string | null; net: string | null; updated_at: string }

@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { kst } from '@/lib/admin-format'
 import { replyInquiry } from '../actions'

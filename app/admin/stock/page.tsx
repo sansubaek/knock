@@ -1,6 +1,6 @@
 import { kstDate } from '@/lib/admin-format'
-import { requireAdmin } from '@/lib/auth'
-import { DESIGNS, typeName } from '@/lib/shop-catalog'
+import { requireAdmin } from '@/lib/member/auth'
+import { DESIGNS, typeName } from '@/lib/shop/shop-catalog'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Empty, PageHead } from '../ui'
 import { CheckForm, ReleaseForm, StockCsv, StockForm, TicketForm, VoidForm, type StockItem } from './StockForms'

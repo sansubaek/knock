@@ -38,9 +38,9 @@ export function missingDbNotes(body, paths) {
 
 const technicalPaths = [
   /^(db|lib|scripts|tests|\.github\/workflows)\//,
-  /^app\/(api|account|admin|auth|c|login|my|onboarding|signup)\//,
+  /^app\/(api|admin|c|\(member\)|\(knock\)\/my|\(shop\)\/order)\//,
   /^app\/.*actions\.ts$/,
-  /^components\/(visitor\.tsx|keepForm\.ts)$/,
+  /^components\/(knock\/visitor\.tsx|keepForm\.ts)$/,
   /^public\/pp\/account\.js$/,
   /^(proxy\.ts|next\.config\.ts|vercel\.json|package(-lock)?\.json|playwright\.config\.ts)$/,
 ]

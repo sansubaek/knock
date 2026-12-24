@@ -2,8 +2,8 @@
 
 import { revalidatePath } from 'next/cache'
 import { str } from '@/lib/content'
-import { issueForShopOrder, type ShopQr } from '@/lib/issue-shop'
-import { SHOP_STATUS } from '@/lib/shop-catalog'
+import { issueForShopOrder, type ShopQr } from '@/lib/shop/issue-shop'
+import { SHOP_STATUS } from '@/lib/shop/shop-catalog'
 import { adminOrThrow, log } from '../guard'
 
 export async function updateShopOrder(form: FormData) {

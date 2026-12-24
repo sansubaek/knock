@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { AdminNav } from './AdminNav'
-import { VOTE_OPEN } from '@/lib/vote'
+import { VOTE_OPEN } from '@/lib/knock/vote'
 import './admin.css'
 
 export const metadata: Metadata = { title: '관리자 · knock', robots: { index: false } }

@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { getSession } from '@/lib/auth'
-import { PEAPOD_TEST_IDS } from '@/lib/peapod-test'
-import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, saveState, themesOf } from '@/lib/pp'
+import { getSession } from '@/lib/member/auth'
+import { PEAPOD_TEST_IDS } from '@/lib/room/peapod-test'
+import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, saveState, themesOf } from '@/lib/room/pp'
 import { ipKey } from '@/lib/crypto'
 import { hit } from '@/lib/ratelimit'
-import { recoverPassword } from '@/lib/recover'
+import { recoverPassword } from '@/lib/member/recover'
 import { requestInfo } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { sendRecoveryMail } from '@/lib/supabase/recovery-mail'
-import { claimWithTicket, normTicket } from '@/lib/ticket'
+import { sendRecoveryMail } from '@/lib/member/recovery-mail'
+import { claimWithTicket, normTicket } from '@/lib/room/ticket'
 
 // PeaPod 방 앱(/room)이 쓰는 서버 창구. 한 파일에서 op 로 나눈다.
 //   GET  boot?c=ID  로그인 여부·내 방·찍힌 케이스 상태

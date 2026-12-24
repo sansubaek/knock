@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { recoverPassword } from '../lib/recover.ts'
+import { recoverPassword } from '../lib/member/recover.ts'
 
 function fakeAuth({ verify = null, update = null } = {}) {
   const calls = []

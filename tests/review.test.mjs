@@ -28,7 +28,7 @@ test('주석, 빈 목록, 미정 표시나 다음 섹션으로 누락을 숨기�
 })
 
 test('변경 파일과 작성자의 표시를 함께 사용한다', () => {
-  for (const path of ['public/pp/account.js', 'components/visitor.tsx', 'components/keepForm.ts', 'db/old.sql', 'app/api/pp/[op]/route.ts', 'app/signup/page.tsx', 'lib/pp.ts',
+  for (const path of ['public/pp/account.js', 'components/knock/visitor.tsx', 'app/(member)/login/LoginForm.tsx', 'app/(knock)/my/actions.ts', 'app/(shop)/order/PayButton.tsx', 'components/keepForm.ts', 'db/old.sql', 'app/api/pp/[op]/route.ts', 'app/(member)/signup/page.tsx', 'lib/room/pp.ts',
     'lib/supabase/admin.ts', '.github/workflows/verify.yml', 'package-lock.json']) {
     assert.equal(needsTechnicalReview(['README.md', path], ''), true, path)
   }
@@ -46,7 +46,7 @@ test('방 화면은 계정이나 저장 코드가 바뀐 줄이 있을 때만 �
     '+save=function(){}', "+navigator.sendBeacon('/x')", '+function clean(s){return s}']) {
     assert.equal(needsTechnicalReview(room, '', diff(line)), true, line)
   }
-  assert.equal(needsTechnicalReview([...room, 'lib/pp.ts'], '', diff('+.fold{}')), true)
+  assert.equal(needsTechnicalReview([...room, 'lib/room/pp.ts'], '', diff('+.fold{}')), true)
   // git이 @@ 뒤에 적는 함수 이름으로 저장 함수 안쪽의 변경도 찾는다.
   assert.equal(needsTechnicalReview(room, '', '@@ -9 +9 @@ function clean(s){const d=defState()\n+ r.items=[]'), true)
   assert.equal(needsTechnicalReview(room, '', '@@ -9 +9 @@ function otp(e,up,p){\n+ if(t.length<4)return'), true)

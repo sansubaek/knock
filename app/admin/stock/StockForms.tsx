@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { DESIGNS, OPEN_MODELS, TYPES, typeName } from '@/lib/shop-catalog'
+import { DESIGNS, OPEN_MODELS, TYPES, typeName } from '@/lib/shop/shop-catalog'
 import { MAKE_HEAD, saveCsv } from '../csv'
 import { checkTicket, makeStock, makeTickets, releaseCase, voidTickets, type Msg, type StockState, type TicketState } from './actions'
 

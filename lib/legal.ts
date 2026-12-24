@@ -1,7 +1,7 @@
 import 'server-only'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { BIZ, SHOP_OPEN } from '@/lib/shop-catalog'
+import { BIZ, SHOP_OPEN } from '@/lib/shop/shop-catalog'
 
 /**
  * 약관과 처리방침에 들어가는 값. 공개하기 전에 여기만 채우면 된다.

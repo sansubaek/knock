@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { kst, lineName, ORDER_STATUS, ORDER_TONE } from '@/lib/admin-format'
 import { OrderIssue } from '../IssueForms'

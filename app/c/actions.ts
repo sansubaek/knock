@@ -4,10 +4,10 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { codeMatches, signUnlock } from '@/lib/crypto'
 import { defaultBlocks, getTemplate, str, type Line } from '@/lib/content'
-import { getSession } from '@/lib/auth'
+import { getSession } from '@/lib/member/auth'
 import { hit } from '@/lib/ratelimit'
 import { requestInfo } from '@/lib/request'
-import { kstDate, loadPublic, normalizeQrId, pinCookieName, pinHashFor } from '@/lib/public-page'
+import { kstDate, loadPublic, normalizeQrId, pinCookieName, pinHashFor } from '@/lib/knock/public-page'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export type ActionState = { ok: boolean; message: string; at?: number }

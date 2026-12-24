@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { kstDate } from '@/lib/admin-format'
 import { Badge, Empty, PageHead } from '../ui'

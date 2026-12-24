@@ -1,4 +1,4 @@
-import { settle, webhookOk } from '@/lib/pay'
+import { settle, webhookOk } from '@/lib/shop/pay'
 
 export const dynamic = 'force-dynamic'
 

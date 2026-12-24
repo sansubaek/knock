@@ -1,8 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { DESIGNS, OPEN_MODELS, type CaseType } from '@/lib/shop-catalog'
-import { issueStock, issueTickets, normTicket, ticketHmac, type StockQr, type Ticket } from '@/lib/ticket'
+import { DESIGNS, OPEN_MODELS, type CaseType } from '@/lib/shop/shop-catalog'
+import { issueStock, issueTickets, normTicket, ticketHmac, type StockQr, type Ticket } from '@/lib/room/ticket'
 import { adminOrThrow, log } from '../guard'
 
 export type Msg = { ok: boolean; message: string }

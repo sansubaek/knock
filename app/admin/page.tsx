@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ago, describeLog, kst, ORDER_STATUS } from '@/lib/admin-format'
 import { PageHead } from './ui'

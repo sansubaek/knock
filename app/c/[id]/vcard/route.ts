@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { str } from '@/lib/content'
-import { loadPublic, normalizeQrId } from '@/lib/public-page'
+import { loadPublic, normalizeQrId } from '@/lib/knock/public-page'
 
 export const dynamic = 'force-dynamic'
 

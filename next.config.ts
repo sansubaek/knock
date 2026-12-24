@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next'
-import { PP_HOSTS } from './lib/pp-hosts'
+import { PP_HOSTS } from './lib/room/pp-hosts'
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

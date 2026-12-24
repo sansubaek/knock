@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireAdmin } from '@/lib/member/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { QR_STATUS } from '@/lib/admin-format'
 import { BatchIssue, Reissue } from '../IssueForms'

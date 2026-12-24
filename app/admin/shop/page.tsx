@@ -1,6 +1,6 @@
 import { kst } from '@/lib/admin-format'
-import { requireAdmin } from '@/lib/auth'
-import { fmt, SHOP_STATUS, typeName } from '@/lib/shop-catalog'
+import { requireAdmin } from '@/lib/member/auth'
+import { fmt, SHOP_STATUS, typeName } from '@/lib/shop/shop-catalog'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { Badge, Empty, PageHead } from '../ui'
 import { updateShopOrder } from './actions'

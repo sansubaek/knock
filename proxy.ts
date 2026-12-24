@@ -1,7 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { ROOM } from '@/lib/next-path'
-import { startsInRoom } from '@/lib/pp-hosts'
+import { ROOM } from '@/lib/member/next-path'
+import { startsInRoom } from '@/lib/room/pp-hosts'
 
 // 로그인 세션을 요청마다 갱신한다 (Supabase 권장 방식). 로그인한 사람의 첫 화면도 여기서 내 방으로 바꾼다
 export async function proxy(request: NextRequest) {
