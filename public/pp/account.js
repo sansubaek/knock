@@ -563,7 +563,7 @@ function clash(rev){CLASH=true;clearTimeout(syncT);
  const ask=()=>{const s=sheet();head(s,'다른 기기에서도 방을 바꿨어요');const b=el('div','pp-scroll');s.appendChild(b);
   b.appendChild(el('p','pp-p','먼저 저장된 방과 지금 이 화면의 방이 달라요. 어느 방을 쓸지 골라 주세요. 고를 때까지 이 화면의 방은 이 기기에만 저장돼요.'));
   b.appendChild(el('button','pp-btn','다른 기기에서 저장한 방 쓰기',takeServer));
-  b.appendChild(el('button','pp-btn l','지금 이 방 쓰기',()=>{CLASH=false;setRev(rev);const x=$('#ppclash');if(x)x.remove();closeSheet();save()}))};
+  b.appendChild(el('button','pp-btn l','지금 이 방 쓰기',()=>{CLASH=false;setRev(rev);const x=$('#ppclash');if(x)x.remove();closeSheet();if(edit)catSheet('f');else if(view==='av')avSheet();/* 꾸미던 중이면 묻느라 가린 목록을 되돌린다 */save()}))};
  if(!$('#ppclash')){const n=el('button','pp-notice','다른 기기에서도 방을 바꿨어 · 눌러서 고르기',ask);n.id='ppclash';$('#app').appendChild(n)}ask()}
 let SENT=0;function push(){if(STALE||CLASH)return;if(syncBusy){syncDirty=true;return}syncBusy=true;syncDirty=false;SENT=ST._t;
  LASTPUSH=Date.now();const sentT=ST._t,sentKey=roomKey();api('state',payload()).then(r=>{syncBusy=false;if(r&&r.conflict){clash(r.rev);return}if(r&&r.auth===0){AUTH=false;LOSTAUTH=1;try{localStorage.setItem(KEY+'_uns',String(ST._t||Date.now()))}catch(e){}reLogin();try{if(!document.getElementById('pplostauth')){const lb=el('button','pp-notice','로그인이 풀렸어 · 지금은 이 폰에만 저장돼 · 눌러서 다시 로그인',()=>reLogin());lb.id='pplostauth';$('#app').appendChild(lb);$('#app').classList.add('pp-la')}}catch(e){}return}

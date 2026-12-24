@@ -204,6 +204,9 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await press(page, '지금 이 방 쓰기')
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
     await expect(page.locator('#ppclash')).toHaveCount(0)
+    // 묻느라 가렸던 가구 목록이 돌아와 이어서 꾸밀 수 있다.
+    await expect(page.locator('#sheet')).toHaveClass(/\bon\b/)
+    await press(page, '벽지·바닥')
   })
 
   test('못 올린 변경은 새로고침한 뒤에도 묻지 않고 버리지 않는다', async ({ page }) => {
