@@ -1,4 +1,5 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { BIZ, SHOP_OPEN } from '@/lib/shop/shop-catalog'
@@ -55,4 +56,10 @@ export function legalDoc(name: 'terms' | 'privacy') {
   const { text, missing } = fillLegal(source, SHOP_OPEN, LEGAL)
   if (missing.length) console.warn(`[약관] content/${name}.md 에 아직 안 채운 값: ${missing.join(', ')} (lib/legal.ts)`)
   return text
+}
+
+/** 동의 기록에 남길 판 이름. 글자가 하나라도 바뀌면 달라진다. 예) 2027-01-10 3fa9c1d2 */
+export function legalVersion(name: 'terms' | 'privacy') {
+  const hash = createHash('sha256').update(legalDoc(name)).digest('hex').slice(0, 8)
+  return `${LEGAL['시행일'] || '초안'} ${hash}`
 }

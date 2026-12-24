@@ -3,7 +3,9 @@
 import { redirect } from 'next/navigation'
 import { getSession } from '@/lib/member/auth'
 import { str } from '@/lib/content'
+import { recordConsent } from '@/lib/member/consent'
 import { ROOM, safeNext } from '@/lib/member/next-path'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function finishOnboarding(_prev: { message: string }, form: FormData) {
   const nickname = str(form.get('nickname'), 20).trim()
@@ -17,5 +19,6 @@ export async function finishOnboarding(_prev: { message: string }, form: FormDat
   if (!user) redirect('/login')
   const { error } = await supabase.from('profiles').update({ nickname, is_over_14: true }).eq('id', user.id)
   if (error) return { message: '저장하지 못했어요. 다시 해주세요.' }
+  await recordConsent(createAdminClient(), user.id)
   redirect(next)
 }

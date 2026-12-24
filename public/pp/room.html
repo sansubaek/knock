@@ -365,7 +365,7 @@ window.ppFree=ppFree;
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&lostAt)setTimeout(card,1800)/* 돌아온 직후엔 브라우저가 되살릴 틈을 준다 */})}catch(e){}})();
 
 /* 꾸미기 표시(#app.pp-ed)를 실제 상태와 맞춰 둔다 (되돌리기·미리보기 등 다른 길로 꾸미기가 끝나도) */
-setInterval(()=>{try{const a=document.getElementById('app'),on=view==='room'&&!!edit;if(a&&a.classList.contains('pp-ed')!==on)a.classList.toggle('pp-ed',on);if(a){const la=!!document.getElementById('pplostauth');if(a.classList.contains('pp-la')!==la)a.classList.toggle('pp-la',la)}const t=document.getElementById('toast');if(t&&t.classList.contains('on')&&!on&&!t.style.getPropertyValue('--tb'))ppToastPos(t)}catch(e){}},250);
+setInterval(()=>{try{const a=document.getElementById('app'),on=view==='room'&&!!edit;if(a&&a.classList.contains('pp-ed')!==on)a.classList.toggle('pp-ed',on);if(a){const la=!!document.querySelector('.pp-notice');if(a.classList.contains('pp-la')!==la)a.classList.toggle('pp-la',la)}const t=document.getElementById('toast');if(t&&t.classList.contains('on')&&!on&&!t.style.getPropertyValue('--tb'))ppToastPos(t)}catch(e){}},250);
 
 /* 토스트 자리: 아래쪽에 뜰 때 #fabs 버튼·카드와 겹치면 그 위로 올린다 (시트가 열렸거나 꾸미기·입구 화면이면 CSS 가 위쪽에 둠) */
 function ppToastPos(e){e.style.removeProperty('--tb');/* 인라인 bottom 을 쓰면 시트가 열려 top 이 잡힐 때 위아래로 늘어난다 → 변수로만 */const a=document.getElementById('app');if(!a||a.classList.contains('pp-ed')||a.classList.contains('pp-ob')||document.querySelector('#sheet.on'))return;

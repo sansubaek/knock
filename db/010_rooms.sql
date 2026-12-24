@@ -9,6 +9,7 @@ create table if not exists public.rooms (
   owner_id    uuid primary key references public.profiles(id) on delete cascade,
   state       jsonb not null,
   revision    int not null default 1,
+  saved_by    text check (char_length(saved_by) <= 40),
   visibility  text not null generated always as (case when state #>> '{set,vis}' = 'me' then 'me' else 'all' end) stored,
   lost_on     boolean not null generated always as (coalesce(state #>> '{set,lost,on}', '') in ('true','1')) stored,
   lost_note   text generated always as (left(state #>> '{set,lost,msg}', 80)) stored,
@@ -17,41 +18,51 @@ create table if not exists public.rooms (
   constraint rooms_state_chk check (jsonb_typeof(state) = 'object' and pg_column_size(state) <= 2097152)
 );
 
+-- 이전 방. before: 바뀌기 전의 방 다섯 개, conflict: 다른 기기가 먼저 저장해서 받지 않은 방 세 개
 create table if not exists public.room_versions (
+  id        bigint generated always as identity primary key,
   owner_id  uuid not null references public.rooms(owner_id) on delete cascade,
-  revision  int not null,
+  reason    text not null check (reason in ('before','conflict')),
   state     jsonb not null,
-  saved_at  timestamptz not null default now(),
-  primary key (owner_id, revision)
+  saved_at  timestamptz not null default now()
 );
+create index if not exists room_versions_owner_idx on public.room_versions (owner_id, reason, id desc);
 
--- p_base: 화면이 마지막으로 받은 저장 번호. 0 이면 방이 없다고 알고 있는 것이고,
--- null 이면 저장 번호를 모르는 예전 화면이라 확인 없이 저장한다.
-create or replace function public.save_room(p_user uuid, p_state jsonb, p_base int)
+-- p_by: 저장하는 화면의 번호. 마지막 저장도 같은 화면이 했다면 그 사이 끼어든 기기가 없으므로 충돌이 아니다.
+-- p_base: 그 화면이 마지막으로 받은 저장 번호. 0 이면 방이 없다고 알고 있는 것이고,
+--         null 이면 저장 번호를 모르는 예전 화면이라 확인 없이 저장한다.
+create or replace function public.save_room(p_user uuid, p_state jsonb, p_base int, p_by text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare r public.rooms%rowtype;
 begin
-  insert into public.rooms (owner_id, state) values (p_user, p_state) on conflict (owner_id) do nothing;
+  insert into public.rooms (owner_id, state, saved_by) values (p_user, p_state, p_by) on conflict (owner_id) do nothing;
   if found then return jsonb_build_object('ok', true, 'revision', 1); end if;
 
   select * into r from public.rooms where owner_id = p_user for update;
-  -- 저장은 됐는데 응답을 못 받아 같은 내용을 다시 보낸 경우
-  if r.state = p_state then return jsonb_build_object('ok', true, 'revision', r.revision); end if;
-  if p_base is not null and p_base <> r.revision then
+  -- 같은 내용을 다시 보냈거나, 같은 화면이 먼저 보낸 저장이 늦게 도착했다
+  if r.state = p_state or (r.saved_by = p_by and p_state->'_t' < r.state->'_t') then
+    return jsonb_build_object('ok', true, 'revision', r.revision);
+  end if;
+
+  if p_base is not null and p_base <> r.revision and r.saved_by is distinct from p_by then
+    insert into public.room_versions (owner_id, reason, state) values (p_user, 'conflict', p_state);
+    delete from public.room_versions where owner_id = p_user and reason = 'conflict' and id not in
+      (select id from public.room_versions where owner_id = p_user and reason = 'conflict' order by id desc limit 3);
     return jsonb_build_object('ok', false, 'conflict', true, 'revision', r.revision);
   end if;
 
-  -- 꾸미는 동안 몇 초마다 저장되므로, 이전 방은 한 시간에 하나씩만 남기고 다섯 개까지 둔다
-  if not exists (select 1 from public.room_versions where owner_id = p_user and saved_at > now() - interval '1 hour') then
-    insert into public.room_versions (owner_id, revision, state) values (p_user, r.revision, r.state);
-    delete from public.room_versions where owner_id = p_user and revision not in
-      (select revision from public.room_versions where owner_id = p_user order by revision desc limit 5);
+  -- 꾸미는 동안 몇 초마다 저장되므로, 이전 방은 다른 화면으로 바뀔 때와 한 시간에 하나씩만 남긴다
+  if r.saved_by is distinct from p_by or not exists
+    (select 1 from public.room_versions where owner_id = p_user and reason = 'before' and saved_at > now() - interval '1 hour') then
+    insert into public.room_versions (owner_id, reason, state) values (p_user, 'before', r.state);
+    delete from public.room_versions where owner_id = p_user and reason = 'before' and id not in
+      (select id from public.room_versions where owner_id = p_user and reason = 'before' order by id desc limit 5);
   end if;
-  update public.rooms set state = p_state, revision = r.revision + 1, updated_at = now() where owner_id = p_user;
+  update public.rooms set state = p_state, revision = r.revision + 1, saved_by = p_by, updated_at = now() where owner_id = p_user;
   return jsonb_build_object('ok', true, 'revision', r.revision + 1);
 end $$;
-revoke all on function public.save_room(uuid, jsonb, int) from public, anon, authenticated;
-grant execute on function public.save_room(uuid, jsonb, int) to service_role;
+revoke all on function public.save_room(uuid, jsonb, int, text) from public, anon, authenticated;
+grant execute on function public.save_room(uuid, jsonb, int, text) to service_role;
 
 -- ─────────────────────────────────────────
 -- 2. 케이스: 주인, 상태, 방이 어긋나지 않게
@@ -59,6 +70,9 @@ grant execute on function public.save_room(uuid, jsonb, int) to service_role;
 create or replace function public.guard_case() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if tg_op = 'UPDATE' and old.status = 'retired' and new.status = 'active' then
+    raise exception '폐기된 케이스는 등록할 수 없습니다 (%)', new.id;
+  end if;
   if new.status = 'retired' then
     new.owner_id := null;
     new.page_id := null;
@@ -101,7 +115,9 @@ begin
     insert into public.case_events (qr_id, event, user_id)
     values (new.id, case when new.status = 'retired' then 'retired' else 'released' end,
             (select id from public.profiles where id = old.owner_id));
-  elsif new.status = 'retired' and old.status <> 'retired' then
+    -- 전 주인에게 온 말과 연락처를 다음 주인이 보지 못하게 한다
+    delete from public.lost_messages where qr_id = new.id;
+  elsif new.status = 'retired' and old.status is distinct from 'retired' then
     insert into public.case_events (qr_id, event) values (new.id, 'retired');
   end if;
   if new.owner_id is not null and new.owner_id is distinct from old.owner_id then
@@ -110,10 +126,13 @@ begin
   return null;
 end $$;
 drop trigger if exists qr_codes_log on public.qr_codes;
-create trigger qr_codes_log after update of status, owner_id on public.qr_codes
+create trigger qr_codes_log after insert or update of status, owner_id on public.qr_codes
   for each row execute function public.log_case_event();
 revoke all on function public.guard_case() from public, anon, authenticated;
 revoke all on function public.log_case_event() from public, anon, authenticated;
+
+-- 케이스가 연결된 페이지를 회원이 직접 지우면 케이스만 남아 등록도 방문도 안 된다. 화면에는 없는 기능이라 권한만 닫는다
+revoke delete on public.pages from anon, authenticated;
 
 -- 이미 등록된 케이스의 첫 이력
 insert into public.case_events (qr_id, event, user_id, at)

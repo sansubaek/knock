@@ -1,6 +1,5 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { gunzipSync, gzipSync } from 'node:zlib'
 import { getTemplate } from '@/lib/content'
 import { codeMatches, hmacCode } from '@/lib/crypto'
 import { PEAPOD_TEST_IDS, peapodCodeMatches } from '@/lib/room/peapod-test'
@@ -11,8 +10,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
  * PeaPod 정식 구조의 서버 쪽 (2026-11-25).
  * - 케이스: 기존 qr_codes 표를 그대로 쓴다 (주인 owner_id, 등록 시각 code_used_at).
  * - 계정: 기존 Supabase Auth + profiles (닉네임, 만 14세 확인).
- * - 방: 3D 방 상태(JSON)를 gzip 해서 blocks 표에 숨김 블록(type 'pp_state')으로 나눠 담는다.
- *   blocks.data 는 16KB 제한이 있어서 9,000자씩 자른다. 새 표를 만들 수 있게 되면 전용 표로 옮긴다.
+ * - 방: rooms 표. 읽기와 저장은 lib/room/store.ts 에 있다.
  */
 
 type Db = ReturnType<typeof createAdminClient>
@@ -99,7 +97,7 @@ export function caseCodeOk(row: CaseRow, code: string) {
   return PEAPOD_TEST_IDS.has(row.id) ? peapodCodeMatches(row.id, code) : codeMatches(code, row.code_hmac)
 }
 
-async function pageOf(db: Db, userId: string): Promise<string | null> {
+export async function pageOf(db: Db, userId: string): Promise<string | null> {
   const { data } = await db.from('pages').select('id').eq('owner_id', userId).eq('line', 'bang').order('created_at').limit(1)
   return data && data.length ? (data[0].id as string) : null
 }
@@ -113,69 +111,6 @@ export async function ensurePage(db: Db, userId: string): Promise<string | null>
     .select('id')
     .single()
   return (data?.id as string | undefined) ?? null
-}
-
-const CHUNK = 9000
-const MAX_JSON = 600_000
-
-type Part = { v: number; i: number; n: number; z: string }
-
-export async function loadState(db: Db, userId: string): Promise<{ state: Record<string, unknown> | null; at: number | null; pageId: string | null }> {
-  const pageId = await pageOf(db, userId)
-  if (!pageId) return { state: null, at: null, pageId: null }
-  const { data } = await db.from('blocks').select('data').eq('page_id', pageId).eq('type', 'pp_state')
-  const byV = new Map<number, Part[]>()
-  for (const r of data ?? []) {
-    const d = r.data as Partial<Part> | null
-    if (!d || typeof d.v !== 'number' || typeof d.i !== 'number' || typeof d.n !== 'number' || typeof d.z !== 'string') continue
-    const arr = byV.get(d.v) ?? []
-    arr.push(d as Part)
-    byV.set(d.v, arr)
-  }
-  const versions = [...byV.keys()].sort((a, b) => b - a)
-  for (const v of versions) {
-    const parts = byV.get(v)!
-    const n = parts[0].n
-    if (parts.length !== n) continue // 올리다 만 것은 건너뛴다
-    try {
-      const z = parts.sort((a, b) => a.i - b.i).map((p) => p.z).join('')
-      const json = gunzipSync(Buffer.from(z, 'base64'), { maxOutputLength: MAX_JSON * 4 }).toString('utf8')
-      const state = JSON.parse(json)
-      if (state && typeof state === 'object' && !Array.isArray(state)) return { state, at: v, pageId }
-    } catch {
-      // 깨진 판은 건너뛰고 그 전 판을 본다
-    }
-  }
-  return { state: null, at: null, pageId }
-}
-
-export async function saveState(db: Db, userId: string, state: unknown): Promise<{ ok: boolean; msg?: string }> {
-  if (!state || typeof state !== 'object' || Array.isArray(state)) return { ok: false, msg: '잘못된 요청이에요.' }
-  let json = ''
-  try {
-    json = JSON.stringify(state)
-  } catch {
-    return { ok: false, msg: '잘못된 요청이에요.' }
-  }
-  if (json.length > MAX_JSON) return { ok: false, msg: '방에 담긴 것이 너무 많아요.' }
-  const z = gzipSync(Buffer.from(json, 'utf8')).toString('base64')
-  const n = Math.ceil(z.length / CHUNK)
-  if (n > 40) return { ok: false, msg: '방에 담긴 것이 너무 많아요.' }
-  const pageId = await ensurePage(db, userId)
-  if (!pageId) return { ok: false, msg: '저장하지 못했어요.' }
-  const v = Date.now()
-  const rows = Array.from({ length: n }, (_, i) => ({
-    page_id: pageId,
-    type: 'pp_state',
-    position: 9000 + i,
-    is_visible: false,
-    data: { v, i, n, z: z.slice(i * CHUNK, (i + 1) * CHUNK) },
-  }))
-  const { error } = await db.from('blocks').insert(rows)
-  if (error) return { ok: false, msg: '저장하지 못했어요.' }
-  // 새 판이 다 들어간 뒤에 '더 옛날' 판만 지운다 (저장 두 개가 동시에 와도 서로를 지우지 않게)
-  await db.from('blocks').delete().eq('page_id', pageId).eq('type', 'pp_state').lt('data->>v', String(v))
-  return { ok: true }
 }
 
 /** 손님에게 보여 줄 만큼만 고른다. 편지·코인·커플룸 같은 건 내보내지 않는다. */

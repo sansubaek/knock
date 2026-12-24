@@ -53,13 +53,15 @@ async function mockServer(page: Page, { signedIn = true, failSaves = 0 } = {}) {
   const server = {
     signedIn,
     failSaves,
+    rev: 1,
+    by: 'before',
     logins: [] as unknown[],
     saved: { me: { nick: '가람', at: 1 }, room: { items: [{ k: 'desk', x: 0, z: -2 }] } } as Saved,
   }
   await page.route('**/api/pp/*', route => {
     const op = new URL(route.request().url()).pathname.split('/').pop()
     if (op === 'boot') {
-      const me = { nick: '가람', cases: [{ code, theme: null, at: 1 }], state: server.saved }
+      const me = { nick: '가람', cases: [{ code, theme: null, at: 1 }], state: server.saved, rev: server.rev }
       return route.fulfill({ json: { ok: true, me: server.signedIn ? me : null, case: null } })
     }
     const body = route.request().postDataJSON()
@@ -68,7 +70,10 @@ async function mockServer(page: Page, { signedIn = true, failSaves = 0 } = {}) {
       server.signedIn = true
     } else if (op === 'state') {
       if (server.failSaves-- > 0) return route.fulfill({ status: 503, json: { ok: false } })
+      if (body.rev !== server.rev && body.by !== server.by) return route.fulfill({ status: 409, json: { ok: false, conflict: 1, rev: server.rev } })
       server.saved = body.state
+      server.by = body.by
+      return route.fulfill({ json: { ok: true, rev: ++server.rev } })
     } else {
       return route.abort()
     }
@@ -178,5 +183,35 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await press(page, '꾸미기')
     await press(page, '벤치')
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
+  })
+
+  // 노트북이 먼저 저장한 뒤 이 휴대폰에서 벤치를 놓는다.
+  async function saveOnTwoDevices(page: Page) {
+    const server = await mockServer(page)
+    await page.goto('/room')
+    await press(page, '꾸미기')
+    server.saved = { ...server.saved, room: { items: [{ k: 'lamp', x: 2, z: 2 }] } }
+    server.rev++
+    server.by = 'laptop'
+    await press(page, '벤치')
+    await expect(page.getByText('다른 기기에서도 방을 바꿨어요')).toBeVisible({ timeout: 30_000 })
+    expect(furniture(server.saved)).toEqual(['lamp'])
+    return server
+  }
+
+  test('다른 기기가 먼저 저장했으면 덮지 않고, 고르면 지금 방을 저장한다', async ({ page }) => {
+    const server = await saveOnTwoDevices(page)
+    await press(page, '지금 이 방 쓰기')
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
+    await expect(page.locator('#ppclash')).toHaveCount(0)
+  })
+
+  test('다른 기기의 방을 고르면 그 방을 받고 덮지 않는다', async ({ page }) => {
+    const server = await saveOnTwoDevices(page)
+    await press(page, '다른 기기에서 저장한 방 쓰기')
+    await expect(page.locator('#ppclash')).toHaveCount(0)
+    await press(page, '꾸미기')
+    await press(page, '벤치')
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['lamp', 'benchCushion'])
   })
 })

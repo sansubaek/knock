@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSession } from '@/lib/member/auth'
 import { PEAPOD_TEST_IDS } from '@/lib/room/peapod-test'
-import { caseCodeOk, caseRow, ensurePage, kstDayStart, loadState, nickErr, ownerView, ppId, saveState, themesOf } from '@/lib/room/pp'
+import { caseCodeOk, caseRow, ensurePage, kstDayStart, nickErr, ownerView, pageOf, ppId, themesOf } from '@/lib/room/pp'
 import { ipKey } from '@/lib/crypto'
+import { recordConsent } from '@/lib/member/consent'
 import { hit } from '@/lib/ratelimit'
+import { loadRoom, saveRoom } from '@/lib/room/store'
 import { recoverPassword } from '@/lib/member/recover'
 import { requestInfo } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -37,7 +39,17 @@ function sameOrigin(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest, { params }: Ctx) {
+export async function GET(req: NextRequest, ctx: Ctx) {
+  try {
+    return await boot(req, ctx)
+  } catch (e) {
+    // 화면은 이 답을 받으면 아무것도 저장하지 않고 다시 시도하게 한다
+    console.error('boot', (e as Error).message)
+    return NO('방을 불러오지 못했어요. 잠시 뒤에 다시 해 주세요.', 503)
+  }
+}
+
+async function boot(req: NextRequest, { params }: Ctx) {
   const { op } = await params
   if (op !== 'boot') return NO('없는 주소예요.', 404)
   const { rl, visitor, ua } = await requestInfo()
@@ -48,10 +60,12 @@ export async function GET(req: NextRequest, { params }: Ctx) {
 
   let me: Record<string, unknown> | null = null
   if (user) {
-    const [st, mineRes] = await Promise.all([
-      loadState(db, user.id),
+    const [st, pageId, mineRes] = await Promise.all([
+      loadRoom(db, user.id),
+      pageOf(db, user.id),
       db.from('qr_codes').select('id, code_used_at').eq('owner_id', user.id).eq('status', 'active').order('code_used_at'),
     ])
+    if (mineRes.error) throw new Error('케이스 읽기: ' + mineRes.error.message)
     const mine = (mineRes.data ?? []) as { id: string; code_used_at: string | null }[]
     const ids = mine.map((m) => m.id)
     const themes = await themesOf(db, ids)
@@ -81,8 +95,8 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       ])
       scans = sc.count ?? 0
       found = (lm.data ?? []).map((m) => ({ t: String(m.message), c: String(m.qr_id), at: Date.parse(String(m.created_at)) }))
-      if (st.pageId) {
-        const kn = await db.from('knocks').select('id', { count: 'exact', head: true }).eq('page_id', st.pageId).gte('created_at', since)
+      if (pageId) {
+        const kn = await db.from('knocks').select('id', { count: 'exact', head: true }).eq('page_id', pageId).gte('created_at', since)
         knocks = kn.count ?? 0
       }
     }
@@ -90,7 +104,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
       nick: profile?.nickname ?? null,
       cases: mine.map((m) => ({ code: m.id, theme: themes.get(m.id) ?? null, at: m.code_used_at ? Date.parse(m.code_used_at) : Date.now() })),
       state: st.state,
-      at: st.at,
+      rev: st.revision,
       scans,
       knocks,
       found,
@@ -114,7 +128,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
         cs = { code: id, state: 'mine', theme: (await themesOf(db, [id])).get(id) ?? null }
       } else {
         const [st, prof] = await Promise.all([
-          loadState(db, row.owner_id),
+          loadRoom(db, row.owner_id),
           db.from('profiles').select('nickname').eq('id', row.owner_id).maybeSingle(),
         ])
         const v = ownerView(st.state)
@@ -263,6 +277,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     if (!(await hit(`ppp:${user.id}`, 30, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
     const { error } = await supabase.from('profiles').update({ nickname: nick, is_over_14: true }).eq('id', user.id)
     if (error) return NO('이름을 저장하지 못했어요.', 500)
+    await recordConsent(db, user.id)
     return J({ ok: true })
   }
 
@@ -315,13 +330,17 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   if (op === 'state') {
     if (!(await hit(`pps:${user.id}`, 400, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
     const state = body.state as Record<string, unknown> | undefined
-    const res = await saveState(db, user.id, state)
-    if (!res.ok) return NO(res.msg ?? '저장하지 못했어요.')
+    // 저장 번호를 보내지 않는 예전 화면은 확인 없이 저장한다
+    const base = Number.isSafeInteger(body.rev) ? (body.rev as number) : null
+    const by = typeof body.by === 'string' && /^[a-z0-9]{8,40}$/.test(body.by) ? body.by : null
+    await ensurePage(db, user.id)
+    const res = await saveRoom(db, user.id, state, base, by)
+    if (!res.ok) return NO(res.msg ?? '저장하지 못했어요.', res.conflict ? 409 : 400, res.conflict ? { conflict: 1, rev: res.revision } : {})
     // 설정에서 이름을 바꿨으면 계정 이름도 맞춘다
     const me = state && typeof state.me === 'object' && state.me ? (state.me as Record<string, unknown>) : null
     const nick = me && typeof me.nick === 'string' ? me.nick.normalize('NFC').trim() : ''
     if (nick && !nickErr(nick)) await supabase.from('profiles').update({ nickname: nick }).eq('id', user.id).neq('nickname', nick)
-    return J({ ok: true })
+    return J({ ok: true, rev: res.revision })
   }
 
   if (op === 'delete') {

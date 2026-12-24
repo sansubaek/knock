@@ -31,7 +31,7 @@ async function card() {
 const claim = async (q, m, code) => (await one('select claim_case($1, $2, $3, $4) r', [q, m.id, m.page, code])).r
 const caseOf = id => one('select status, owner_id, page_id, code_used_at from qr_codes where id = $1', [id])
 const events = async id => (await rows('select event, user_id from case_events where qr_id = $1 order by id', [id]))
-const save = async (m, state, base = null) => (await one('select save_room($1, $2, $3) r', [m.id, JSON.stringify(state), base])).r
+const save = async (m, state, base = null, by = 'phone') => (await one('select save_room($1, $2, $3, $4) r', [m.id, JSON.stringify(state), base, by])).r
 
 before(async () => {
   db = await PGlite.create({ extensions: { pgcrypto } })
@@ -64,10 +64,13 @@ test('카드 한 장은 케이스 하나에만 쓰이고 케이스 주인은 한
 test('탈퇴하면 케이스가 주인 없는 상태로 돌아가고 같은 카드로 다시 등록된다', async () => {
   const [a, b, q, c] = [await member(), await member(), await qr(), await card()]
   await claim(q, a, c)
+  await db.query("insert into lost_messages(qr_id, message, finder_contact) values($1, '카페에 맡겼어요', '010')", [q])
   // 관리 화면에서 계정만 지워도 케이스가 꼬이지 않아야 한다.
   await db.query('delete from auth.users where id = $1', [a.id])
   assert.deepEqual(await caseOf(q), { status: 'issued', owner_id: null, page_id: null, code_used_at: null })
   assert.equal(await claim(q, b, c), 'ok')
+  // 전 주인에게 온 말과 연락처가 새 주인에게 보이면 안 된다.
+  assert.equal((await rows('select 1 from lost_messages where qr_id = $1', [q])).length, 0)
   assert.deepEqual((await events(q)).map(e => [e.event, e.user_id]), [['claimed', null], ['released', null], ['claimed', b.id]])
 })
 
@@ -87,18 +90,43 @@ test('폐기하면 주인이 풀리고 이력이 남으며 다시 등록되지 �
   assert.equal((await caseOf(q)).owner_id, null)
   assert.deepEqual((await events(q)).map(e => e.event), ['claimed', 'retired'])
   assert.equal(await claim(q, a, c), 'no_case')
+  // 등록 화면이 확인을 마친 직후 관리자가 폐기한 경우
+  await assert.rejects(db.query("update qr_codes set status = 'active', owner_id = $1, page_id = $2 where id = $3 and owner_id is null", [a.id, a.page, q]), /폐기된/)
 })
 
-test('두 기기에서 고치면 나중 저장이 먼저 것을 덮지 않는다', async () => {
+test('등록된 채로 만든 케이스도 이력이 남고, 회원은 방의 뼈대를 지울 수 없다', async () => {
+  const a = await member()
+  await db.query("insert into qr_codes(id, line, code_hmac, status, owner_id, page_id) values('ZZZZZ2', 'bang', 'x', 'active', $1, $2)", [a.id, a.page])
+  assert.deepEqual(await events('ZZZZZ2'), [{ event: 'claimed', user_id: a.id }])
+  await db.exec(`set role authenticated; set test.uid = '${a.id}'`)
+  await assert.rejects(db.query('delete from pages where id = $1', [a.page]), /permission denied/)
+  await db.exec("reset role; set test.uid = ''")
+})
+
+test('두 기기에서 고치면 덮지 않고 양쪽을 모두 남긴다', async () => {
   const m = await member()
-  assert.deepEqual(await save(m, { room: 'a' }), { ok: true, revision: 1 })
-  assert.deepEqual(await save(m, { room: 'phone' }, 1), { ok: true, revision: 2 })
-  assert.deepEqual(await save(m, { room: 'laptop' }, 1), { ok: false, conflict: true, revision: 2 })
+  assert.deepEqual(await save(m, { room: 'a' }, 0, 'phone'), { ok: true, revision: 1 })
+  assert.deepEqual(await save(m, { room: 'phone' }, 1, 'phone'), { ok: true, revision: 2 })
+  assert.deepEqual(await save(m, { room: 'laptop' }, 1, 'laptop'), { ok: false, conflict: true, revision: 2 })
   assert.equal((await one('select state from rooms where owner_id = $1', [m.id])).state.room, 'phone')
-  // 저장은 됐는데 응답을 못 받아 똑같이 다시 보낸 경우는 충돌이 아니다.
-  assert.deepEqual(await save(m, { room: 'phone' }, 1), { ok: true, revision: 2 })
   // 방이 없는 줄 알고 처음 저장하는 다른 기기도 덮지 않는다.
-  assert.equal((await save(m, { room: 'new' }, 0)).conflict, true)
+  assert.equal((await save(m, { room: 'new' }, 0, 'tablet')).conflict, true)
+  // 노트북이 자기 것으로 저장하기로 하면 휴대폰의 방은 이전 방으로 남는다.
+  assert.deepEqual(await save(m, { room: 'laptop' }, 2, 'laptop'), { ok: true, revision: 3 })
+  const kept = (await rows('select reason, state from room_versions where owner_id = $1 order by id', [m.id])).map(v => v.reason + ':' + v.state.room)
+  assert.deepEqual(kept, ['before:a', 'conflict:laptop', 'conflict:new', 'before:phone'])
+})
+
+test('같은 화면이 응답을 못 받고 이어서 저장한 것은 충돌이 아니다', async () => {
+  const m = await member()
+  await save(m, { _t: 1, room: 'a' }, 0)
+  // 화면을 닫으며 보낸 저장. 화면은 새 번호를 모른다.
+  assert.deepEqual(await save(m, { _t: 2, room: 'b' }, 1), { ok: true, revision: 2 })
+  assert.deepEqual(await save(m, { _t: 3, room: 'c' }, 1), { ok: true, revision: 3 })
+  // 같은 내용을 다시 보내거나 늦게 도착한 옛 저장은 지금 방을 바꾸지 않는다.
+  assert.deepEqual(await save(m, { _t: 3, room: 'c' }, 1), { ok: true, revision: 3 })
+  assert.deepEqual(await save(m, { _t: 2, room: 'b' }, 1), { ok: true, revision: 3 })
+  assert.equal((await one('select state from rooms where owner_id = $1', [m.id])).state.room, 'c')
 })
 
 test('이전 방은 한 시간 간격으로 다섯 개까지 남는다', async () => {
@@ -110,8 +138,10 @@ test('이전 방은 한 시간 간격으로 다섯 개까지 남는다', async (
     await db.query("update room_versions set saved_at = saved_at - interval '2 hours' where owner_id = $1", [m.id])
     await save(m, { n })
   }
-  const kept = await rows('select state from room_versions where owner_id = $1 order by revision desc', [m.id])
-  assert.deepEqual(kept.map(v => v.state.n), [11, 10, 9, 8, 7])
+  for (let n = 0; n < 5; n++) await save(m, { other: n }, 0, 'laptop')
+  const kept = async reason => (await rows('select state from room_versions where owner_id = $1 and reason = $2 order by id desc', [m.id, reason])).map(v => v.state)
+  assert.deepEqual((await kept('before')).map(v => v.n), [11, 10, 9, 8, 7])
+  assert.deepEqual((await kept('conflict')).map(v => v.other), [4, 3, 2])
 })
 
 test('공개 범위와 분실 설정은 방 내용에서만 정해진다', async () => {
@@ -140,7 +170,7 @@ test('방 표와 이력은 본인과 서버만 다룰 수 있다', async () => {
   }
   for (const table of ['room_versions', 'case_events', 'db_changes']) assert.equal(await as('authenticated', a.id, 'select 1 from ' + table), 'denied', table)
   assert.equal(await as('authenticated', a.id, "update rooms set state = '{}'"), 'denied')
-  assert.equal(await as('authenticated', a.id, `select save_room('${a.id}', '{}', null)`), 'denied')
+  assert.equal(await as('authenticated', a.id, `select save_room('${a.id}', '{}', null, 'x')`), 'denied')
 })
 
 test('찍힌 적이 있는 QR은 지울 수 없다', async () => {
