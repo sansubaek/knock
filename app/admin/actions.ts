@@ -147,16 +147,20 @@ function pickIds(form: FormData) {
   return [...new Set(list.filter((s) => /^[A-Z0-9]{4,10}$/.test(s)))].slice(0, 500)
 }
 
-/** 선택한 QR 완전 삭제. 고객이 등록한(사용 중인) QR은 절대 지우지 않는다. 스캔 기록도 같이 지워진다. */
+/** 선택한 QR 완전 삭제. 고객이 등록한(사용 중인) QR과 한 번이라도 찍힌 QR은 지우지 않는다. 스캔 기록은 지원사업에 낼 숫자다. */
 export async function bulkDeleteQr(_prev: BulkState, form: FormData): Promise<BulkState> {
   try {
     const { user, db } = await adminOrThrow()
     const ids = pickIds(form)
     if (!ids.length) return { ok: false, message: '선택한 QR이 없어요.' }
+    // QR마다 기록을 한 줄만 받아 와서, 기록이 많아도 빠지는 QR이 없다
+    const seen = await db.from('qr_codes').select('id, scan_logs!inner(id)').in('id', ids).limit(1, { referencedTable: 'scan_logs' })
+    if (seen.error) return { ok: false, message: `삭제하지 못했어요: ${seen.error.message}` }
+    const scanned = new Set(seen.data.map((r) => r.id as string))
     const { data, error } = await db
       .from('qr_codes')
       .delete()
-      .in('id', ids)
+      .in('id', ids.filter((id) => !scanned.has(id)))
       .neq('status', 'active')
       .is('owner_id', null)
       .is('code_used_at', null)
@@ -167,7 +171,7 @@ export async function bulkDeleteQr(_prev: BulkState, form: FormData): Promise<Bu
     revalidatePath('/admin/qr')
     revalidatePath('/admin')
     const skipped = ids.length - n
-    return { ok: true, message: `${n}개를 삭제했어요.${skipped ? ` 고객이 등록한 ${skipped}개는 지우지 않았어요.` : ''}` }
+    return { ok: true, message: `${n}개를 삭제했어요.${skipped ? ` 등록됐거나 찍힌 적이 있는 ${skipped}개는 지우지 않았어요. 더 쓰지 않을 QR은 폐기로 바꿔 주세요.` : ''}` }
   } catch (e) {
     return { ok: false, message: (e as Error).message }
   }

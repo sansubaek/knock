@@ -94,7 +94,7 @@ export function QrTable({ rows }: { rows: QrRow[] }) {
               onClick={(e) => {
                 if (
                   !window.confirm(
-                    `${sel.size}개를 완전히 삭제할까요?\n목록과 스캔 기록에서 사라지고 되돌릴 수 없어요.\n이미 케이스에 인쇄했다면 그 케이스의 QR은 "없는 주소"가 돼요.`,
+                    `${sel.size}개를 완전히 삭제할까요?\n되돌릴 수 없어요. 찍힌 적이 있는 QR은 지워지지 않아요.\n이미 케이스에 인쇄했다면 그 케이스의 QR은 "없는 주소"가 돼요.`,
                   )
                 )
                   e.preventDefault()
