@@ -63,7 +63,12 @@ export async function settle(no: string, fromWebhook = false): Promise<Settled> 
     if (!(await hit(`payck:${rl}`, 60, 3600))) return R('wait', '잠시 뒤에 주문 조회에서 확인해 주세요.')
   }
   const db = createAdminClient()
-  const { data: o } = await db.from('shop_orders').select('id, status, total, is_test, admin_memo').eq('order_no', no).maybeSingle()
+  const { data: o, error: unread } = await db.from('shop_orders').select('id, status, total, is_test, admin_memo').eq('order_no', no).maybeSingle()
+  if (unread) {
+    console.error('pay read', no, unread.message)
+    if (fromWebhook) throw new Error('read') // 주문이 없다고 답하면 포트원이 다시 알려 주지 않아 결제가 묻힌다
+    return R('wait', '결제 결과를 확인하고 있어요. 잠시 뒤에 주문 조회에서 봐 주세요.')
+  }
   if (!o) return R('none', '주문을 찾지 못했어요.')
   if (o.status !== 'pending' && !fromWebhook) return ['canceled', 'refunded'].includes(o.status) ? R('closed', '취소된 주문이에요.') : R('paid', '결제가 끝났어요.')
 
