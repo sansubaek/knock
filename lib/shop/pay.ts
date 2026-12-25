@@ -102,7 +102,11 @@ export async function settle(no: string, fromWebhook = false): Promise<Settled> 
   if (p.id !== no || p.storeId !== PAY.storeId) return flag('다른 상점이나 다른 번호의 결제')
   if (p.status === 'CANCELLED') {
     if (['shipped', 'done'].includes(o.status)) return flag('발송한 뒤 결제가 취소됨. 반품 확인하기')
-    if (['paid', 'making'].includes(o.status)) saved((await db.from('shop_orders').update({ status: 'refunded' }).eq('id', o.id).in('status', ['paid', 'making'])).error)
+    if (['paid', 'making'].includes(o.status)) {
+      const { data, error } = await db.from('shop_orders').update({ status: 'refunded' }).eq('id', o.id).in('status', ['paid', 'making']).select('id')
+      // 그사이 발송으로 바뀌었으면 한 건도 바뀌지 않는다. 다시 알림을 받아 반품 확인 표시를 남긴다
+      saved(error ?? (data?.length ? null : { message: '주문 상태가 그사이 바뀜' }))
+    }
     return R('closed', '취소된 결제예요.')
   }
   if (p.status !== 'PAID') return R('wait', '아직 결제가 끝나지 않았어요.')

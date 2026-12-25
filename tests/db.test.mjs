@@ -208,4 +208,9 @@ test('블록이 40개인 옛 페이지도 다시 저장되고 41개째는 막는
   // 편집기는 있던 블록도 insert ... on conflict 로 다시 넣는다.
   for (const id of ids) await add(id)
   await assert.rejects(add(U(900040)), /too many blocks/)
+  // 동시에 저장해 41개가 된 페이지도 있던 블록은 고칠 수 있다.
+  await db.exec('alter table blocks disable trigger blocks_limit')
+  await add(U(900041))
+  await db.exec('alter table blocks enable trigger blocks_limit')
+  await add(ids[0])
 })

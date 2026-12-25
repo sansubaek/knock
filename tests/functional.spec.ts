@@ -51,6 +51,7 @@ type Saved = { me: object; room: { wall?: number; items: { k: string; x: number;
 // 서버처럼 마지막으로 받은 방을 기억했다가 다시 열 때 돌려준다.
 async function mockServer(page: Page, { signedIn = true, failSaves = 0 } = {}) {
   const server = {
+    expired: false,
     signedIn,
     failSaves,
     rev: 1,
@@ -69,6 +70,7 @@ async function mockServer(page: Page, { signedIn = true, failSaves = 0 } = {}) {
       server.logins.push(body)
       server.signedIn = true
     } else if (op === 'state') {
+      if (server.expired) return route.fulfill({ status: 401, json: { ok: false, auth: 0 } })
       if (server.failSaves-- > 0) return route.fulfill({ status: 503, json: { ok: false } })
       if (body.rev !== server.rev && body.by !== server.by) return route.fulfill({ status: 409, json: { ok: false, conflict: 1, rev: server.rev } })
       server.saved = body.state
@@ -233,6 +235,26 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await press(page, '꾸미기')
     await press(page, '벤치')
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['stoolBar', 'benchCushion'])
+  })
+
+  test('로그인이 이미 풀린 방에서도 로그아웃되고, 못 올린 방은 다음 로그인 때 올라간다', async ({ page }) => {
+    const server = await mockServer(page)
+    await page.goto('/room')
+    await press(page, '꾸미기')
+    server.expired = true
+    server.signedIn = false
+    await press(page, '벤치')
+    await expect(page.getByText('로그인이 풀렸어요')).toBeVisible({ timeout: 30_000 })
+    await press(page, '나중에')
+    await press(page, '완료')
+    await press(page, '설정')
+    await press(page, '로그아웃')
+    await page.locator('#sheet').getByRole('button', { name: '로그아웃', exact: true }).click()
+    await expect(page.getByRole('button', { name: '이미 계정이 있어요' })).toBeVisible({ timeout: 30_000 })
+    server.expired = false
+    server.signedIn = true
+    await page.reload()
+    await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['desk', 'benchCushion'])
   })
 
   test('방 데이터는 스크립트를 기다리지 않고 한 번만 요청한다', async ({ page }) => {

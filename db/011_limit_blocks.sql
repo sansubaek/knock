@@ -3,7 +3,8 @@
 create or replace function public.limit_blocks() returns trigger
 language plpgsql set search_path = public as $$
 begin
-  if (select count(*) from public.blocks where page_id = new.page_id and id <> new.id) >= 40 then
+  if not exists (select 1 from public.blocks where id = new.id and page_id = new.page_id)
+     and (select count(*) from public.blocks where page_id = new.page_id) >= 40 then
     raise exception 'too many blocks';
   end if;
   return new;
