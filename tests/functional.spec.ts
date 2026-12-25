@@ -234,4 +234,15 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await press(page, '벤치')
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['stoolBar', 'benchCushion'])
   })
+
+  test('로그아웃이 서버에 닿지 않으면 로그아웃한 것처럼 보이지 않는다', async ({ page }) => {
+    await mockServer(page)
+    await page.goto('/room')
+    await page.route('**/api/pp/auth', route => route.abort())
+    await press(page, '설정')
+    await press(page, '로그아웃')
+    await page.locator('#sheet').getByRole('button', { name: '로그아웃', exact: true }).click()
+    await expect(page.getByText(/로그아웃하지 못했어/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /가람네 방/ })).toBeVisible()
+  })
 })

@@ -578,11 +578,13 @@ let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(150
 let LASTB=0;function flushNow(force){if(DEMO||!AUTH||!ST||!ST.me)return;if(STALE||CLASH||!MINE||MINE===SYNCED)return;const n=Date.now();if(n-LASTB<4000)return;if(!force&&!localStorage.getItem(KEY+'_uns'))return;if(syncBusy&&!syncDirty&&SENT===ST._t)return;LASTB=n;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify(payload())],{type:'application/json'}))}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
 save=function(){if(STALE)return;/* 옛 탭은 이 폰 저장 칸도 건드리지 않는다 (돌아오면 새로 받음) */if(ST)ST._t=Date.now();save0();if(DEMO||!ST||!ST.me)return;keepRev();if(!AUTH){if(LOSTAUTH){try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}}return}MINE=ST._t;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
- if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',payload()).then(r=>{if(!r||(!r.ok&&r.auth!==0)){AUTH=true;toast('저장이 안 돼서 로그아웃을 멈췄어 · 잠시 뒤에 다시 해줘');queue();return}return api('auth',{mode:'logout'}).then(()=>wipe1())});return}
+ if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',payload()).then(r=>{if(!r||(!r.ok&&r.auth!==0)){AUTH=true;toast('저장이 안 돼서 로그아웃을 멈췄어 · 잠시 뒤에 다시 해줘');queue();return}return api('auth',{mode:'logout'}).then(leave)});return}
  queue()};
 addEventListener('pagehide',()=>flushNow(true));
 const wipe1=()=>{try{localStorage.removeItem(KEY+'_rev');localStorage.removeItem(KEY+'_keep');localStorage.removeItem(KEY+'_uns')}catch(e){}wipe0()};
-wipe=function(){if(DEMO||!AUTH){wipe1();return}AUTH=false;clearTimeout(syncT);api('auth',{mode:'logout'}).then(()=>wipe1())};
+/* 서버에 닿지 않았으면 로그인이 그대로다. 이 기기만 지우면 로그아웃한 줄 알고 자리를 떠난다 */
+const leave=r=>{if(r&&r.net){AUTH=true;toast('연결이 불안정해서 로그아웃하지 못했어 · 잠시 뒤에 다시 해줘');return}wipe1()};
+wipe=function(){if(DEMO||!AUTH){wipe1();return}AUTH=false;clearTimeout(syncT);api('auth',{mode:'logout'}).then(leave)};
 delSheet=function(){if(DEMO){del0();return}const s=sheet();head(s,'계정 삭제','되돌릴 수 없어');const b=el('div','pp-scroll');s.appendChild(b);
  b.appendChild(el('p','pp-p','방, 아바타, 코인과 아이템, 편지, 커플룸 기록이 서버에서도 전부 지워져. 등록한 케이스는 주인 없는 상태로 돌아가서 다시 등록할 수 있어.'));
  b.appendChild(el('div','pp-sec','확인을 위해 닉네임을 그대로 적어줘'));const i=document.createElement('input');i.className='pp-in';i.maxLength=10;i.placeholder=nick();i.autocomplete='off';b.appendChild(i);const er=el('div','pp-err');b.appendChild(er);let busy=0;

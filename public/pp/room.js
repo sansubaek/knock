@@ -167,8 +167,10 @@ function hipY(hy){if(!CB)return hy;const k=Math.max(0,Math.min(1,(hy-.55)/.19));
 function Avatar(look){const A=this;A.g=new THREE.Group();A.g.userData.kind='av';A.g.scale.setScalar(AS);A.g.userData.av=A;A.look=normLook(Object.assign({},look));A.pose='stand';A.seatH=.45;A.t0=Math.random()*20;A.poke=0;A.walk=null;A.yawT=PI/4;
  A.s={hy:.74,l:[0,0,0,0],a:[0,.09,0,0,.09,0],hx:0,rx:0,lean:0,y0:0};A.build();AVS.push(A)}
 Avatar.prototype.dispose=function(){const i=AVS.indexOf(this);if(i>=0)AVS.splice(i,1);this.g.parent&&this.g.parent.remove(this.g)};
-Avatar.prototype.setLook=function(l){Object.assign(this.look,l);normLook(this.look);this.build()};
-Avatar.prototype.setPose=function(p,seatH){const A=this,was=A.pose;A.pose=POSES[p]?p:'stand';if(seatH!=null)A.seatH=seatH;A.walk=null;if((was==='sleep')!==(A.pose==='sleep'))A.build();else A.setProp()};
+Avatar.prototype.setLook=function(l){Object.assign(this.look,l);normLook(this.look);this.rebuild()};
+/* 바꾸기 전 몸을 그래픽 메모리에서 푼다. 그냥 다시 만들면 옷을 갈아입힐 때마다 쌓여 휴대폰에서 3D가 끊긴다 */
+Avatar.prototype.rebuild=function(){const old=new THREE.Group();this.g.children.slice().forEach(c=>old.add(c));this.build();if(window.ppFree)ppFree(old)};
+Avatar.prototype.setPose=function(p,seatH){const A=this,was=A.pose;A.pose=POSES[p]?p:'stand';if(seatH!=null)A.seatH=seatH;A.walk=null;if((was==='sleep')!==(A.pose==='sleep'))A.rebuild();else A.setProp()};
 Avatar.prototype.snap=function(){const A=this,P=POSES[A.pose],s=A.s;s.hy=(A.pose==='sitC'||A.pose==='workC')?A.seatH+.08:P.hy;s.l=P.legs.slice();s.a=P.arms.slice();s.hx=P.hx||0;s.rx=P.rx||0;s.lean=P.lean||0;s.y0=P.y0||0;A.g.rotation.y=A.yawT};
 Avatar.prototype.walkTo=function(x,z,done){this.walk={x:x,z:z,done:done}};
 Avatar.prototype.headPos=function(dy){const p=new V3(0,CB?.75*CB.body+.03+.25*(CB.head-1):.78,0);this.hip.localToWorld(p);p.y+=dy||0;return p};
