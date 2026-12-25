@@ -31,6 +31,7 @@ export function VoteClient({ initial, startLine }: { initial: MyVotes; startLine
   const [view, setView] = useState<number | null>(null)
   const [sheet, setSheet] = useState(false)
   const [toast, setToast] = useState('')
+  const [sent, setSent] = useState('')
   const [state, formAction, pending] = useActionState<VoteState, FormData>(voteAction, { ok: false, message: '' })
   const voted = initial.bang.length + initial.dot.length > 0
   const random = useRef<Record<Line, number[]> | null>(null)
@@ -86,7 +87,9 @@ export function VoteClient({ initial, startLine }: { initial: MyVotes; startLine
   }
 
   const total = picks.bang.length + picks.dot.length
-  const done = state.ok && !pending
+  // 제출한 뒤 고른 것이 바뀌면 다시 낼 수 있어야 한다. 안 그러면 다른 라인을 골라 와도 완료 화면만 보인다
+  const now = JSON.stringify([picks, age])
+  const done = state.ok && !pending && sent === now
 
   return (
     <div className="vt">
@@ -278,7 +281,7 @@ export function VoteClient({ initial, startLine }: { initial: MyVotes; startLine
                 </div>
               </div>
             ) : (
-              <form action={formAction}>
+              <form action={formAction} onSubmit={() => setSent(now)}>
                 <h2 id="vtSheetT">이 순위로 낼까요?</h2>
                 {LINES.map((l) => (
                   <div key={l.key} className="vt-sum">
