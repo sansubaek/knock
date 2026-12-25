@@ -168,8 +168,9 @@ function Avatar(look){const A=this;A.g=new THREE.Group();A.g.userData.kind='av';
  A.s={hy:.74,l:[0,0,0,0],a:[0,.09,0,0,.09,0],hx:0,rx:0,lean:0,y0:0};A.build();AVS.push(A)}
 Avatar.prototype.dispose=function(){const i=AVS.indexOf(this);if(i>=0)AVS.splice(i,1);this.g.parent&&this.g.parent.remove(this.g)};
 Avatar.prototype.setLook=function(l){Object.assign(this.look,l);normLook(this.look);this.rebuild()};
-/* 바꾸기 전 몸을 그래픽 메모리에서 푼다. 그냥 다시 만들면 옷을 갈아입힐 때마다 쌓여 휴대폰에서 3D가 끊긴다 */
-Avatar.prototype.rebuild=function(){const old=new THREE.Group();this.g.children.slice().forEach(c=>old.add(c));this.build();if(window.ppFree)ppFree(old)};
+/* 화면에서 뺀 것을 그래픽 메모리에서도 푼다. 빼기만 하면 옷·벽지·장식을 바꿀 때마다 쌓여 휴대폰에서 3D가 끊긴다 */
+function freeG(o){if(window.ppFree)ppFree(o)}
+Avatar.prototype.rebuild=function(){const old=new THREE.Group();this.g.children.slice().forEach(c=>old.add(c));this.build();freeG(old)};
 Avatar.prototype.setPose=function(p,seatH){const A=this,was=A.pose;A.pose=POSES[p]?p:'stand';if(seatH!=null)A.seatH=seatH;A.walk=null;if((was==='sleep')!==(A.pose==='sleep'))A.rebuild();else A.setProp()};
 Avatar.prototype.snap=function(){const A=this,P=POSES[A.pose],s=A.s;s.hy=(A.pose==='sitC'||A.pose==='workC')?A.seatH+.08:P.hy;s.l=P.legs.slice();s.a=P.arms.slice();s.hx=P.hx||0;s.rx=P.rx||0;s.lean=P.lean||0;s.y0=P.y0||0;A.g.rotation.y=A.yawT};
 Avatar.prototype.walkTo=function(x,z,done){this.walk={x:x,z:z,done:done}};
@@ -612,7 +613,7 @@ function mkNote(n){const t=ctex(256,256,(x,W,H)=>{x.fillStyle=NC[(n.c||0)%4];x.f
 const BEDS=['bedSingle','bedDouble'],SEATS=['loungeSofa','loungeDesignSofa','loungeChair','loungeDesignChair','loungeSofaLong','benchCushion','chairCushion','chairDesk','chairRounded'];
 function Room(d,opt){growRoom(d);const T=this;T.d=d;T.opt=opt||{};T.g=new THREE.Group();T.items=[];T.decos=[];T.notes=[];T.sh=shell(d,T.opt.base);T.g.add(T.sh.g);
  d.items.forEach(it=>T.addItem(it));d.deco.forEach(dc=>T.addDeco(dc));T.restack();T.setNotes([])}
-Room.prototype.reshell=function(){this.g.remove(this.sh.g);this.sh=shell(this.d,this.opt.base);this.g.add(this.sh.g)};
+Room.prototype.reshell=function(){this.g.remove(this.sh.g);freeG(this.sh.g);this.sh=shell(this.d,this.opt.base);this.g.add(this.sh.g)};
 Room.prototype.addItem=function(it){const p=inst(it.k,it.f);if(it.t!=null)applyTint(p,it.t);p.userData.kind='item';p.userData.it=it;this.g.add(p);this.items.push(p);this.clampItem(p);this.poseItem(p);return p};
 Room.prototype.half=function(p){const s=p.userData.sz,o=p.userData.it.r%2;return [(o?s.z:s.x)/2,(o?s.x:s.z)/2]};
 Room.prototype.clampItem=function(p){const it=p.userData.it,h=this.half(p),m=RMH-.02;it.x=clamp(it.x,-m+h[0],m-h[0]);it.z=clamp(it.z,-m+h[1],m-h[1])};
@@ -625,8 +626,8 @@ Room.prototype.removeItem=function(p){this.g.remove(p);this.items.splice(this.it
 Room.prototype.addDeco=function(dc){const g=mkDeco(dc.k,dc.c);g.userData.dc=dc;this.g.add(g);this.decos.push(g);this.poseDeco(g);return g};
 Room.prototype.poseDeco=function(g){const dc=g.userData.dc,w=g.userData.w,h=g.userData.h;dc.u=clamp(dc.u,-(RMH-.05)+w/2,(RMH-.05)-w/2);dc.v=clamp(dc.v,h/2+.25,3.25-h/2);
  if(dc.w==='B'){g.position.set(dc.u,dc.v,-RMH);g.rotation.y=0}else{g.position.set(-RMH,dc.v,dc.u);g.rotation.y=PI/2}};
-Room.prototype.removeDeco=function(g){this.g.remove(g);this.decos.splice(this.decos.indexOf(g),1);const i=this.d.deco.indexOf(g.userData.dc);if(i>=0)this.d.deco.splice(i,1)};
-Room.prototype.setNotes=function(list){this.notes.forEach(m=>this.g.remove(m));this.notes=[];list.slice(-12).forEach((n,i)=>{const m=mkNote(n),col=i%4,row=(i/4)|0,j=((i*37)%7-3)/3;m.position.set(-(RMH-.015),2.85-row*.56+j*.03,.55+col*.56);m.rotation.set(0,PI/2,j*.09);this.g.add(m);this.notes.push(m)})};
+Room.prototype.removeDeco=function(g){this.g.remove(g);freeG(g);this.decos.splice(this.decos.indexOf(g),1);const i=this.d.deco.indexOf(g.userData.dc);if(i>=0)this.d.deco.splice(i,1)};
+Room.prototype.setNotes=function(list){this.notes.forEach(m=>{this.g.remove(m);freeG(m)});this.notes=[];list.slice(-12).forEach((n,i)=>{const m=mkNote(n),col=i%4,row=(i/4)|0,j=((i*37)%7-3)/3;m.position.set(-(RMH-.015),2.85-row*.56+j*.03,.55+col*.56);m.rotation.set(0,PI/2,j*.09);this.g.add(m);this.notes.push(m)})};
 Room.prototype.place=function(av,status,spot,pick){const T=this,st=STM[status]||STM.rest;let pose=st.pose;if(av.g.parent!==T.g)T.g.add(av.g);
  const fnd=ks=>{if(pick&&ks.indexOf(pick.userData.k)>=0)return pick;if(spot){try{const c=T.items.find(p=>{if(ks.indexOf(p.userData.k)<0)return false;const a=approachOf(p);return Math.hypot(a[0]-spot[0],a[1]-spot[1])<.45});if(c)return c}catch(e){}}for(const k of ks){const p=T.items.find(p=>p.userData.k===k);if(p)return p}};
  const off=(p,dx,dz)=>{const a=p.rotation.y;return [p.position.x+Math.cos(a)*dx+Math.sin(a)*dz,p.position.z-Math.sin(a)*dx+Math.cos(a)*dz]};
@@ -1212,7 +1213,7 @@ function addItem(k){if(cur.d.items.length>=120){toast('가구는 120개까지야
 function addDeco(k){if(cur.d.deco.length>=60){toast('벽 장식은 60개까지야 · 안 쓰는 걸 치우고 다시 해줘');return}undoPush();const dc=D(k,'B',0,2.1,(Math.random()*4)|0);cur.d.deco.push(dc);const g=cur.addDeco(dc);g.userData.pop=1;select(g);save()}
 function hideSel(){$('#selbar').style.display='none'}
 function select(o){const cO=!!document.querySelector('#sheet.on #colg');select0(o);if(cO&&edit&&view==='room'){if(o&&o.userData.kind==='item')colorSheet(o);else catSheet('f',true)}}
-function select0(o){sel=o;window.__ppAlt=null;if(selMark){selMark.parent&&selMark.parent.remove(selMark);selMark=null}if(!o){hideSel();return}
+function select0(o){sel=o;window.__ppAlt=null;if(selMark){selMark.parent&&selMark.parent.remove(selMark);freeG(selMark);selMark=null}if(!o){hideSel();return}
  const mm=new THREE.MeshBasicMaterial({color:0x6A4FE0,transparent:true,opacity:.5,depthWrite:false});
  if(o.userData.kind==='item'){const h=cur.half(o);selMark=new THREE.Mesh(new THREE.PlaneGeometry(h[0]*2+.46,h[1]*2+.46),mm);selMark.rotation.x=-PI/2;cur.g.add(selMark)}
  else{selMark=new THREE.Mesh(new THREE.PlaneGeometry(o.userData.w+.18,o.userData.h+.18),mm);selMark.position.z=.006;o.add(selMark)}
@@ -1223,7 +1224,7 @@ $$('#selbar button').forEach(b=>b.onclick=()=>{if(!sel)return;const a=b.dataset.
   if(a==='rot'){const or=it.r,ox=it.x,oz=it.z;it.r=(it.r+1)%4;cur.clampItem(o);if(itemHitsGarden(o)){it.r=or;it.x=ox;it.z=oz;toast('돌리면 텃밭이랑 겹쳐');return}cur.poseItem(o);cur.restack();select(o)}
   else if(a==='col'){colorSheet(o);return}
   else{select(null);cur.removeItem(o);if(!select.dt){select.dt=1;toast('치웠어 · 되돌리기로 다시 살릴 수 있어')}}}
- else{const dc=o.userData.dc;if(a==='col'){dc.c=((dc.c||0)+1)%4;select(null);const i=cur.decos.indexOf(o);cur.g.remove(o);const g=mkDeco(dc.k,dc.c);g.userData.dc=dc;cur.g.add(g);cur.decos[i]=g;cur.poseDeco(g);select(g)}
+ else{const dc=o.userData.dc;if(a==='col'){dc.c=((dc.c||0)+1)%4;select(null);const i=cur.decos.indexOf(o);cur.g.remove(o);freeG(o);const g=mkDeco(dc.k,dc.c);g.userData.dc=dc;cur.g.add(g);cur.decos[i]=g;cur.poseDeco(g);select(g)}
   else if(a==='del'){select(null);cur.removeDeco(o);if(!select.dt){select.dt=1;toast('치웠어 · 되돌리기로 다시 살릴 수 있어')}}}
  save()});
 
