@@ -73,10 +73,16 @@ export async function activateAction(_prev: ActionState, form: FormData): Promis
       .insert({ owner_id: user.id, line, template: getTemplate(line, null).key })
       .select('id')
       .single()
-    if (error || !created) return fail('페이지를 만들지 못했어요. 잠시 뒤에 다시 해주세요.')
-    pageId = created.id
-    const blocks = defaultBlocks(line, profile.nickname).map((b, i) => ({ page_id: pageId, type: b.type, data: b.data, position: i }))
-    await db.from('blocks').insert(blocks)
+    if (error || !created) {
+      // 케이스 두 개를 동시에 등록해 다른 요청이 먼저 만들었으면 그 페이지를 쓴다
+      const { data: made } = await db.from('pages').select('id').eq('owner_id', user.id).eq('line', line).order('created_at').limit(1)
+      if (!made?.length) return fail('페이지를 만들지 못했어요. 잠시 뒤에 다시 해주세요.')
+      pageId = made[0].id
+    } else {
+      pageId = created.id
+      const blocks = defaultBlocks(line, profile.nickname).map((b, i) => ({ page_id: pageId, type: b.type, data: b.data, position: i }))
+      await db.from('blocks').insert(blocks)
+    }
   }
 
   // 동시에 두 사람이 넣어도 한 명만 성공하게 code_used_at이 비어 있을 때만 갱신
