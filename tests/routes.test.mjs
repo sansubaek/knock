@@ -33,12 +33,14 @@ test('PeaPod 첫 화면은 로그인한 사람에게만 내 방으로 바뀐다'
 })
 
 test('knockqr.kr QR은 옛 설정이나 옛 페이지만 쓰는 케이스가 아니면 PeaPod로 간다', () => {
-  const plain = { id: 'ABC234', owned: true, lost: false, visibility: 'public', hasRoom: true, hasOldContent: false }
+  const plain = { id: 'ABC234', peapodOnly: false, owned: true, lost: false, visibility: 'public', hasRoom: true, hasOldContent: false }
   assert.equal(keepsOldPage(plain), false)
   assert.equal(keepsOldPage({ ...plain, hasOldContent: true }), false)
   assert.equal(keepsOldPage({ ...plain, owned: false, hasRoom: false, visibility: null }), false)
   // PeaPod가 읽지 않는 설정이다. 넘기면 잠근 페이지가 열리고 분실 안내가 사라진다.
   for (const old of [{ lost: true }, { visibility: 'locked' }, { visibility: 'private' }, { hasRoom: false, hasOldContent: true }, { id: 'ABC2345' }]) {
     assert.equal(keepsOldPage({ ...plain, ...old }), true, JSON.stringify(old))
+    // 등록권 케이스처럼 PeaPod에만 있는 케이스는 옛 페이지가 없다.
+    assert.equal(keepsOldPage({ ...plain, ...old, peapodOnly: true }), false, JSON.stringify(old))
   }
 })
