@@ -80,11 +80,12 @@ export type CaseRow = {
 
 const CASE_COLS = 'id, status, owner_id, page_id, code_hmac, code_used_at'
 
-/** 케이스 한 줄. 2차 테스트 케이스는 처음 찍힐 때 줄을 만든다. */
+/** 케이스 한 줄. 2차 테스트 케이스는 처음 찍힐 때 줄을 만든다. 읽지 못하면 던진다: 없다고 답하면 등록되지 않은 QR로 보인다 */
 export async function caseRow(db: Db, id: string): Promise<CaseRow | null> {
   let { data, error } = await db.from('qr_codes').select(`${CASE_COLS}, claim_mode`).eq('id', id).maybeSingle()
   // 007 을 실행하기 전이면 claim_mode 칸이 없다. 이미 나간 케이스가 멈추지 않게 예전 칸만 다시 읽는다
-  if (error) ({ data } = (await db.from('qr_codes').select(CASE_COLS).eq('id', id).maybeSingle()) as { data: typeof data })
+  if (error?.code === '42703') ({ data, error } = (await db.from('qr_codes').select(CASE_COLS).eq('id', id).maybeSingle()) as { data: typeof data; error: typeof error })
+  if (error) throw new Error('케이스 읽기: ' + error.message)
   if (data) return data as CaseRow
   if (!PEAPOD_TEST_IDS.has(id)) return null
   // 테스트 케이스의 코드 확인은 lib/peapod-test 목록으로 한다. code_hmac 에는 아무도 모르는 값을 넣어 둔다.

@@ -20,7 +20,7 @@ export default async function EditPage({ params, searchParams }: { params: Promi
   if (!page || page.owner_id !== user.id) notFound()
 
   const [{ data: blocks }, { data: decor }, { data: guestbook }, { data: cards }, { data: qrs }, { count: knocks }] = await Promise.all([
-    supabase.from('blocks').select('id, type, data, is_visible, position').eq('page_id', id).order('position'),
+    supabase.from('blocks').select('id, type, data, is_visible, position').eq('page_id', id).neq('type', 'pp_state').order('position'),
     supabase.from('decor_items').select('item_key, x, y, rotation, scale, z').eq('page_id', id).order('z'),
     supabase.from('guestbook_entries').select('id, nickname, message, status, created_at').eq('page_id', id).order('created_at', { ascending: false }).limit(100),
     supabase.from('received_cards').select('id, name, org, contact, memo, created_at').eq('page_id', id).order('created_at', { ascending: false }).limit(200),

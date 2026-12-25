@@ -32,6 +32,7 @@ export async function proxy(request: NextRequest) {
   return toRoom
 }
 
+// 방 화면은 정적 파일이고 /api/pp 는 스스로 로그인을 확인하고 갱신한다. 여기서 또 확인하면 저장할 때마다 느려진다
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|img/|themes/|pp/|home.html|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)'],
+  matcher: ['/((?!_next/static|_next/image|room$|api/pp/|img/|themes/|pp/|home.html|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)'],
 }
