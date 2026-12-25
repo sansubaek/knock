@@ -110,7 +110,8 @@ export async function ensurePage(db: Db, userId: string): Promise<string | null>
     .insert({ owner_id: userId, line: 'bang', template: getTemplate('bang', null).key })
     .select('id')
     .single()
-  return (data?.id as string | undefined) ?? null
+  // 등록과 저장이 겹쳐 다른 요청이 먼저 만들었으면 그것을 쓴다 (한 회원에 하나만 생긴다)
+  return (data?.id as string | undefined) ?? pageOf(db, userId)
 }
 
 /** 손님에게 보여 줄 만큼만 고른다. 편지·코인·커플룸 같은 건 내보내지 않는다. */

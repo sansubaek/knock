@@ -133,6 +133,8 @@ revoke all on function public.log_case_event() from public, anon, authenticated;
 
 -- 케이스가 연결된 페이지를 회원이 직접 지우면 케이스만 남아 등록도 방문도 안 된다. 화면에는 없는 기능이라 권한만 닫는다
 revoke delete on public.pages from anon, authenticated;
+-- 방의 뼈대는 회원 한 명에 하나다. 등록과 저장이 겹쳐도 두 개가 생기지 않는다
+create unique index if not exists pages_one_bang_idx on public.pages (owner_id) where line = 'bang';
 
 -- 이미 등록된 케이스의 첫 이력
 insert into public.case_events (qr_id, event, user_id, at)

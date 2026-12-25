@@ -7,6 +7,7 @@ import { PageView } from '@/components/knock/PageView'
 import { ActivateForm, LostForm, UnlockForm } from '@/components/knock/visitor'
 import { getSession } from '@/lib/member/auth'
 import { loadPublic, normalizeQrId, qrOwner } from '@/lib/knock/public-page'
+import { peapodAddress } from '@/lib/room/old-address'
 import { isPeapodHost } from '@/lib/room/pp-hosts'
 import { requestInfo } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -38,9 +39,13 @@ export default async function QrPage({ params }: { params: Promise<{ id: string 
     return <NotFound />
   }
   if (raw !== id) redirect(`/c/${id}`)
+  const host = (await headers()).get('host')
+  // 로그인은 주소마다 따로라서, knockqr.kr에서 가입하면 peapod.kr에서 다시 로그인해야 한다. 먼저 옮긴다
+  const moved = await peapodAddress(host, id)
+  if (moved) redirect(moved)
   // PeaPod 주소(peapod.kr)로 찍힌 QR과 2차 실물 테스트 케이스는 PeaPod 방 앱(/room)이 맡는다.
   // 방 앱이 서버(/api/pp/boot)에 물어서 새 케이스 / 주인 있는 방 / 잠긴 방 / 분실 신고를 가른다.
-  if (isPeapodHost((await headers()).get('host')) || PEAPOD_TEST_IDS.has(id)) redirect(`/room?c=${id}`)
+  if (isPeapodHost(host) || PEAPOD_TEST_IDS.has(id)) redirect(`/room?c=${id}`)
   // 등록권 방식 케이스는 PeaPod 뿐이라 어느 주소로 찍혀도 방 앱으로 보낸다
   const { data: mode } = await createAdminClient().from('qr_codes').select('claim_mode').eq('id', id).maybeSingle()
   if (mode?.claim_mode === 'ticket') redirect(`/room?c=${id}`)

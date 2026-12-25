@@ -4,6 +4,7 @@ import { PEAPOD_TEST_IDS } from '@/lib/room/peapod-test'
 import { caseCodeOk, caseRow, ensurePage, kstDayStart, nickErr, ownerView, pageOf, ppId, themesOf } from '@/lib/room/pp'
 import { ipKey } from '@/lib/crypto'
 import { recordConsent } from '@/lib/member/consent'
+import { deleteAccountOf } from '@/lib/member/delete-account'
 import { hit } from '@/lib/ratelimit'
 import { loadRoom, saveRoom } from '@/lib/room/store'
 import { recoverPassword } from '@/lib/member/recover'
@@ -319,13 +320,18 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     const pageId = await ensurePage(db, user.id)
     if (!pageId) return NO('방을 만들지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
     // 동시에 두 사람이 넣어도 한 명만 성공하게, 주인이 비어 있을 때만 바꾼다
-    const { data: claimed } = await db
+    const { data: claimed, error } = await db
       .from('qr_codes')
       .update({ status: 'active', owner_id: user.id, page_id: pageId, code_used_at: new Date().toISOString(), locked_until: null, failed_attempts: 0 })
       .eq('id', id)
       .is('owner_id', null)
       .select('id')
-    if (!claimed || claimed.length === 0) return NO('이미 등록된 케이스예요.')
+    // 연결 문제를 이미 등록된 케이스라고 알리면 주인이 포기한다
+    if (error) {
+      console.error('claim', error.message)
+      return NO('등록하지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
+    }
+    if (!claimed.length) return NO('이미 등록된 케이스예요.')
     return J({ ok: true, theme: (await themesOf(db, [id])).get(id) ?? null })
   }
 
@@ -347,21 +353,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   if (op === 'delete') {
     if (!(await hit(`ppd:${rl}`, 5, 3600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
-    // 등록한 케이스는 주인 없는 상태로 돌려서, 그 케이스에 쓴 카드로 다시 등록할 수 있게 한다
-    const { data: owned } = await db.from('qr_codes').select('id').eq('owner_id', user.id)
-    const ownedIds = (owned ?? []).map((r) => r.id as string)
-    if (ownedIds.length) {
-      await db.from('lost_messages').delete().in('qr_id', ownedIds)
-      await db.from('qr_codes').update({ status: 'issued', owner_id: null, page_id: null, code_used_at: null, lost_mode: false }).in('id', ownedIds)
-    }
-    try {
-      const { data: files } = await db.storage.from('page-media').list(user.id, { limit: 1000 })
-      if (files && files.length) await db.storage.from('page-media').remove(files.map((f) => `${user.id}/${f.name}`))
-    } catch {
-      // 사진이 없으면 넘어간다
-    }
-    const { error } = await db.auth.admin.deleteUser(user.id)
-    if (error) return NO('삭제하지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
+    if (!(await deleteAccountOf(db, user.id))) return NO('삭제하지 못했어요. 잠시 뒤에 다시 해 주세요.', 500)
     await supabase.auth.signOut()
     return J({ ok: true })
   }

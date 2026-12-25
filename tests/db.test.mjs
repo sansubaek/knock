@@ -61,6 +61,22 @@ test('카드 한 장은 케이스 하나에만 쓰이고 케이스 주인은 한
   assert.equal((await caseOf(q2)).owner_id, null)
 })
 
+test('한 회원이 케이스를 여러 개 등록해도 방은 하나다', async () => {
+  const a = await member()
+  const cases = [await qr(), await qr(), await qr('pair')]
+  for (const q of cases.slice(0, 2)) assert.equal(await claim(q, a, await card()), 'ok')
+  await db.query("update qr_codes set status = 'active', owner_id = $1, page_id = $2, code_used_at = now() where id = $3", [a.id, a.page, cases[2]])
+  await save(a, { room: 'one' }, 0)
+  // 어느 케이스를 찍어도 주인의 같은 방이 나온다.
+  const seen = await rows("select r.state->>'room' room from qr_codes q join rooms r on r.owner_id = q.owner_id where q.id = any($1)", [cases])
+  assert.deepEqual(seen.map(r => r.room), ['one', 'one', 'one'])
+  // 등록 요청이 겹쳐도 방의 뼈대가 두 개 생기지 않는다.
+  await assert.rejects(db.query("insert into pages(owner_id, line) values($1, 'bang')", [a.id]), /pages_one_bang/)
+  // 탈퇴하면 모두 다시 등록할 수 있다.
+  await db.query('delete from auth.users where id = $1', [a.id])
+  for (const q of cases) assert.equal((await caseOf(q)).status, 'issued')
+})
+
 test('탈퇴하면 케이스가 주인 없는 상태로 돌아가고 같은 카드로 다시 등록된다', async () => {
   const [a, b, q, c] = [await member(), await member(), await qr(), await card()]
   await claim(q, a, c)
