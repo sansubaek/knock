@@ -478,7 +478,7 @@ function applyBoot(B){FROMLOCAL=false;REV=B.me?int(B.me.rev,0,2e9,0):0;let lrev=
 const boot0=boot;
 boot=function(){if(DEMO){boot0();return}document.body.classList.add('pp-live');const q=params();
  const bq='boot'+(q.c?'?c='+encodeURIComponent(q.c):''),early=window.ppBoot&&window.ppBoot.q===bq?window.ppBoot.p:null;
- Promise.resolve(early).then(B=>B||api(bq)).then(B=>{
+ Promise.resolve(early).then(B=>B&&B.ok?B:api(bq)).then(B=>{
   if(!B||!B.ok){netFail();return}
   try{applyBoot(B)}catch(e){console.error('PeaPod: 서버 값을 읽는 중 오류',e);AUTH=false;netFail();return}
   boot0();SYNCKEY=FROMLOCAL?'':roomKey();
@@ -579,7 +579,7 @@ let LASTPUSH=0,FAILS=0;function queue(){clearTimeout(syncT);const w=Math.max(150
 let LASTB=0;function flushNow(force){if(DEMO||!AUTH||!ST||!ST.me)return;if(STALE||CLASH||!MINE||MINE===SYNCED)return;const n=Date.now();if(n-LASTB<4000)return;if(!force&&!localStorage.getItem(KEY+'_uns'))return;if(syncBusy&&!syncDirty&&SENT===ST._t)return;LASTB=n;clearTimeout(syncT);try{navigator.sendBeacon('/api/pp/state',new Blob([JSON.stringify(payload())],{type:'application/json'}))}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
 save=function(){if(STALE)return;/* 옛 탭은 이 폰 저장 칸도 건드리지 않는다 (돌아오면 새로 받음) */if(ST)ST._t=Date.now();save0();if(DEMO||!ST||!ST.me)return;keepRev();if(!AUTH){if(LOSTAUTH){try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}}return}MINE=ST._t;try{localStorage.setItem(KEY+'_uns',String(ST._t))}catch(e){}
- if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',payload()).then(r=>{if(!r||(!r.ok&&r.auth!==0)){AUTH=true;toast('저장이 안 돼서 로그아웃을 멈췄어 · 잠시 뒤에 다시 해줘');queue();return}return api('auth',{mode:'logout'}).then(leave)});return}
+ if(ST.out){/* 설정의 로그아웃: 마지막 상태를 올리고, 서버에서도 로그아웃한 뒤 이 기기에서 지운다 */AUTH=false;clearTimeout(syncT);ST.out=0;toast('로그아웃하는 중');api('state',payload()).then(r=>{if(!r||(!r.ok&&r.auth!==0)){AUTH=true;toast('저장이 안 돼서 로그아웃을 멈췄어 · 잠시 뒤에 다시 해줘');queue();return}if(r.auth===0){wipe1();return}/* 서버에서는 이미 로그아웃됐다 */return api('auth',{mode:'logout'}).then(leave)});return}
  queue()};
 addEventListener('pagehide',()=>flushNow(true));
 const wipe1=()=>{try{localStorage.removeItem(KEY+'_rev');localStorage.removeItem(KEY+'_keep');localStorage.removeItem(KEY+'_uns')}catch(e){}wipe0()};

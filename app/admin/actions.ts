@@ -56,7 +56,7 @@ export async function issueForOrder(_prev: IssueState, form: FormData): Promise<
     if (order.status === 'received') await db.from('orders').update({ status: 'requested' }).eq('id', order.id)
     await log(db, user.id, 'order.issue_qr', `${order.id} → ${item.id}`)
     // 여기서 새로 고치지 않는다. '접수' 목록에서 발급하면 이 주문이 목록에서 빠지면서 한 번만 보이는 코드도 사라진다
-    return { ok: true, message: `${item.id} 발급 완료. 제작 요청 상태로 바꿨어요.`, items: [item] }
+    return { ok: true, message: `${item.id} 발급 완료. 제작 요청 상태로 바꿨어요. 코드를 받아 둔 뒤 새로고침하면 목록에도 반영돼요.`, items: [item] }
   } catch (e) {
     return { ok: false, message: (e as Error).message, items: [] }
   }

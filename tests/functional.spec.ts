@@ -40,7 +40,7 @@ const code = 'ABC234'
 async function openRoom(page: Page, state: 'new' | 'lost' | 'locked', failOnce = false) {
   let calls = 0
   await page.route('**/api/pp/boot?c=' + code, route => {
-    if (failOnce && calls++ === 0) return route.fulfill({ status: 503, json: { ok: false } })
+    if (failOnce && calls++ < 2) return route.fulfill({ status: 503, json: { ok: false } })
     return route.fulfill({ json: { ok: true, me: null, case: { code, state, msg: '안내 데스크에 맡겨 주세요.' } } })
   })
   await page.goto('/room?c=' + code)
