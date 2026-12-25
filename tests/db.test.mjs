@@ -197,5 +197,15 @@ test('찍힌 적이 있는 QR은 지울 수 없다', async () => {
 })
 
 test('어떤 SQL을 실행했는지 남는다', async () => {
-  assert.deepEqual((await rows('select name from db_changes order by name')).map(r => r.name), ['009_missing_tables', '010_rooms'])
+  assert.deepEqual((await rows('select name from db_changes order by name')).map(r => r.name), ['009_missing_tables', '010_rooms', '011_limit_blocks'])
+})
+
+test('블록이 40개인 옛 페이지도 다시 저장되고 41개째는 막는다', async () => {
+  const a = await member()
+  const add = id => db.query("insert into blocks(id, page_id, type) values($1, $2, 'text') on conflict (id) do update set position = 1", [id, a.page])
+  const ids = Array.from({ length: 40 }, (_, i) => U(900000 + i))
+  for (const id of ids) await add(id)
+  // 편집기는 있던 블록도 insert ... on conflict 로 다시 넣는다.
+  for (const id of ids) await add(id)
+  await assert.rejects(add(U(900040)), /too many blocks/)
 })
