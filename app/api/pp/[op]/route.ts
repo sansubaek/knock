@@ -8,7 +8,7 @@ import { deleteAccountOf } from '@/lib/member/delete-account'
 import { hit } from '@/lib/ratelimit'
 import { loadRoom, saveRoom } from '@/lib/room/store'
 import { recoverPassword } from '@/lib/member/recover'
-import { requestInfo } from '@/lib/request'
+import { requestInfo, sameOrigin } from '@/lib/request'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendRecoveryMail } from '@/lib/member/recovery-mail'
 import { claimWithTicket, normTicket } from '@/lib/room/ticket'
@@ -30,16 +30,6 @@ type Ctx = { params: Promise<{ op: string }> }
 const J = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const NO = (msg: string, status = 400, extra: Record<string, unknown> = {}) => J({ ok: false, msg, ...extra }, status)
 
-function sameOrigin(req: NextRequest) {
-  const origin = req.headers.get('origin')
-  if (!origin) return true
-  try {
-    return new URL(origin).host === req.nextUrl.host
-  } catch {
-    return false
-  }
-}
-
 export async function GET(req: NextRequest, ctx: Ctx) {
   try {
     return await boot(req, ctx)
@@ -54,9 +44,9 @@ async function boot(req: NextRequest, { params }: Ctx) {
   const { op } = await params
   if (op !== 'boot') return NO('없는 주소예요.', 404)
   const { rl, visitor, ua } = await requestInfo()
-  if (!(await hit(`ppb:${rl}`, 240, 600))) return NO('잠시 뒤에 다시 해 주세요.', 429)
-
-  const { user, profile } = await getSession()
+  const [allowed, { user, profile, down }] = await Promise.all([hit(`ppb:${rl}`, 240, 600), getSession()])
+  if (!allowed) return NO('잠시 뒤에 다시 해 주세요.', 429)
+  if (down) throw new Error('로그인 확인 실패')
   const db = createAdminClient()
 
   let me: Record<string, unknown> | null = null
@@ -155,7 +145,16 @@ async function boot(req: NextRequest, { params }: Ctx) {
   return J({ ok: true, me, case: cs })
 }
 
-export async function POST(req: NextRequest, { params }: Ctx) {
+export async function POST(req: NextRequest, ctx: Ctx) {
+  try {
+    return await post(req, ctx)
+  } catch (e) {
+    console.error('pp', (e as Error).message)
+    return NO('연결이 불안정해요. 잠시 뒤에 다시 해 주세요.', 503)
+  }
+}
+
+async function post(req: NextRequest, { params }: Ctx) {
   const { op } = await params
   if (!sameOrigin(req)) return NO('잘못된 요청이에요.', 403)
   if (!(req.headers.get('content-type') ?? '').includes('application/json')) return NO('잘못된 요청이에요.', 415)
@@ -267,7 +266,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
   }
 
   // ── 여기부터 로그인 필요 ──
-  const { supabase, user } = await getSession()
+  const { supabase, user, profile, down } = await getSession()
+  if (down) throw new Error('로그인 확인 실패')
   if (!user) return NO('먼저 로그인해 주세요.', 401, { auth: 0 })
   const db = createAdminClient()
 
@@ -347,7 +347,7 @@ export async function POST(req: NextRequest, { params }: Ctx) {
     // 설정에서 이름을 바꿨으면 계정 이름도 맞춘다
     const me = state && typeof state.me === 'object' && state.me ? (state.me as Record<string, unknown>) : null
     const nick = me && typeof me.nick === 'string' ? me.nick.normalize('NFC').trim() : ''
-    if (nick && !nickErr(nick) && !res.skipped) await supabase.from('profiles').update({ nickname: nick }).eq('id', user.id).neq('nickname', nick)
+    if (nick && nick !== profile?.nickname && !nickErr(nick) && !res.skipped) await supabase.from('profiles').update({ nickname: nick }).eq('id', user.id)
     return J({ ok: true, rev: res.revision })
   }
 
