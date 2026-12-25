@@ -84,19 +84,25 @@ export async function settle(no: string, fromWebhook = false): Promise<Settled> 
     return R('wait', '결제 결과를 확인하고 있어요. 잠시 뒤에 주문 조회에서 봐 주세요.')
   }
 
+  // 저장하지 못한 채 정상이라고 답하면 포트원이 다시 알려 주지 않아, 확인할 결제를 아무도 모른다
+  const saved = (error: { message: string } | null) => {
+    if (!error) return
+    console.error('pay save', no, error.message)
+    if (fromWebhook) throw new Error('save')
+  }
   const flag = async (why: string) => {
     console.error('pay mismatch', no, why)
     // 관리자가 적어 둔 메모는 지우지 않고 앞에 붙인다. 같은 표시는 한 번만 남긴다
     const old = String(o.admin_memo ?? '')
     const mark = `[결제 확인 필요] ${why}`
-    if (!old.includes(mark)) await db.from('shop_orders').update({ admin_memo: `${mark} ${old}`.trim().slice(0, 480) }).eq('id', o.id)
+    if (!old.includes(mark)) saved((await db.from('shop_orders').update({ admin_memo: `${mark} ${old}`.trim().slice(0, 480) }).eq('id', o.id)).error)
     return R('check', '결제 내용을 확인하고 있어요. 문의로 주문번호를 알려 주세요.')
   }
 
   if (p.id !== no || p.storeId !== PAY.storeId) return flag('다른 상점이나 다른 번호의 결제')
   if (p.status === 'CANCELLED') {
     if (['shipped', 'done'].includes(o.status)) return flag('발송한 뒤 결제가 취소됨. 반품 확인하기')
-    if (['paid', 'making'].includes(o.status)) await db.from('shop_orders').update({ status: 'refunded' }).eq('id', o.id).in('status', ['paid', 'making'])
+    if (['paid', 'making'].includes(o.status)) saved((await db.from('shop_orders').update({ status: 'refunded' }).eq('id', o.id).in('status', ['paid', 'making'])).error)
     return R('closed', '취소된 결제예요.')
   }
   if (p.status !== 'PAID') return R('wait', '아직 결제가 끝나지 않았어요.')
@@ -117,8 +123,7 @@ export async function settle(no: string, fromWebhook = false): Promise<Settled> 
     .eq('id', o.id)
     .eq('status', 'pending')
   if (error) {
-    console.error('pay save', no, error.message)
-    if (fromWebhook) throw new Error('save')
+    saved(error)
     return R('wait', '결제는 됐는데 저장이 늦어지고 있어요. 잠시 뒤에 주문 조회에서 봐 주세요.')
   }
   return R('paid', '결제가 끝났어요.')
