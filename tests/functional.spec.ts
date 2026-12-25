@@ -235,6 +235,16 @@ test.describe('정식 방 · 모바일 화면과 모의 서버 응답', () => {
     await expect.poll(() => furniture(server.saved), { timeout: 30_000 }).toEqual(['stoolBar', 'benchCushion'])
   })
 
+  test('방 데이터는 스크립트를 기다리지 않고 한 번만 요청한다', async ({ page }) => {
+    await mockServer(page)
+    const seen: string[] = []
+    page.on('request', request => seen.push(new URL(request.url()).pathname))
+    await page.goto('/room?c=' + code)
+    await expect(page.getByRole('button', { name: '꾸미기', exact: true })).toBeVisible()
+    expect(seen.filter(path => path === '/api/pp/boot')).toHaveLength(1)
+    await expect(page.locator('#load')).toHaveCount(0)
+  })
+
   test('로그아웃이 서버에 닿지 않으면 로그아웃한 것처럼 보이지 않는다', async ({ page }) => {
     await mockServer(page)
     await page.goto('/room')

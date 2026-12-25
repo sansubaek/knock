@@ -477,7 +477,8 @@ function applyBoot(B){FROMLOCAL=false;REV=B.me?int(B.me.rev,0,2e9,0):0;let lrev=
 
 const boot0=boot;
 boot=function(){if(DEMO){boot0();return}document.body.classList.add('pp-live');const q=params();
- api('boot'+(q.c?'?c='+encodeURIComponent(q.c):'')).then(B=>{
+ const bq='boot'+(q.c?'?c='+encodeURIComponent(q.c):''),early=window.ppBoot&&window.ppBoot.q===bq?window.ppBoot.p:null;
+ Promise.resolve(early).then(B=>B||api(bq)).then(B=>{
   if(!B||!B.ok){netFail();return}
   try{applyBoot(B)}catch(e){console.error('PeaPod: 서버 값을 읽는 중 오류',e);AUTH=false;netFail();return}
   boot0();SYNCKEY=FROMLOCAL?'':roomKey();

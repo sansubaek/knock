@@ -29,6 +29,11 @@
  addEventListener('error',fail);addEventListener('unhandledrejection',fail);
  setTimeout(()=>{if(document.getElementById('load'))fail()},15000)})();
 </script>
+<script>
+/* 아래 스크립트를 받는 동안 방 데이터도 같이 받는다. 주소는 account.js 의 boot 와 같아야 쓰인다. 다르거나 실패하면 거기서 다시 받는다 */
+if(location.protocol!=='file:'&&!/[?&]demo=1(&|$)/.test(location.search)){const c=(new URLSearchParams(location.search).get('c')||'').toUpperCase(),q='boot'+(c?'?c='+encodeURIComponent(/^[A-HJ-NP-Z2-9]{6}$/.test(c)?c:'??????'):'');
+ window.ppBoot={q:q,p:fetch('/api/pp/'+q,{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).catch(()=>null)}}
+</script>
 <script src="/pp/assets/three.18697073b8.js"></script>
 <script src="/pp/assets/models.529c0a2ae1.js"></script>
 <script src="/pp/assets/body.cfa44df5dc.js"></script>
